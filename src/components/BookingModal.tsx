@@ -820,7 +820,12 @@ export default function BookingModal({
       });
       let resultLine = '';
       if (asMember) {
-        const next = rememberMemberReservation(id, form.carNumber.trim());
+        const remembered = rememberMemberReservation(id, form.carNumber.trim());
+        // 로그인한 채 예약하면 회원 정보에 번호가 비어 있을 수 있다 — 예약서에 쓴 번호로 채운다(있으면 그대로)
+        const next =
+          remembered && !isValidMobilePhone(remembered.phone) && isValidMobilePhone(form.phone)
+            ? { ...remembered, phone: form.phone.trim() }
+            : remembered;
         if (next?.uid) {
           try {
             await saveKakaoMember(next);
