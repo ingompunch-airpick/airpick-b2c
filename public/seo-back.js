@@ -26,8 +26,17 @@
   var dock = document.createElement('nav');
   dock.className = 'app-dock';
   dock.setAttribute('aria-label', '바로 예약');
-  dock.innerHTML =
-    '<a class="sub" href="/esim">이심</a><a href="/">주차대행 비교하기</a>';
+  // 가이드·업체 페이지: 본문 첫 버튼과 같은 곳으로 (터미널·업체·유입 src 유지)
+  var mainHref = '/';
+  try {
+    var heroCta = document.querySelector('.hero a.cta:not(.secondary)');
+    var h = heroCta && heroCta.getAttribute('href');
+    if (h && h.charAt(0) === '/' && h.indexOf('/esim') !== 0) mainHref = h;
+  } catch (_) {
+    mainHref = '/';
+  }
+  dock.innerHTML = '<a class="sub" href="/esim">이심</a><a href="">주차대행 비교하기</a>';
+  dock.lastChild.setAttribute('href', mainHref);
   document.body.appendChild(dock);
 })();
 

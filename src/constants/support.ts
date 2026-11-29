@@ -31,8 +31,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
         id: 'what-is',
         question: '에어픽은 어떤 서비스인가요?',
         shortAnswer: SHORT_ANSWERS.whatIs,
-        answer:
-          '에어픽은 인천공항 주차대행과 사설주차장을 비교·예약하는 공항주차 서비스이고, 이심(eSIM)은 제휴 할인으로 안내합니다. 지금은 주차대행(발렛) 업체부터 예약할 수 있고, 사설주차장은 준비 중입니다. 직접 확인한 업체만 비교·예약하며, 예약 후 위치·사진·보험을 내 예약에서 확인할 수 있습니다.',
+        answer: `${SHORT_ANSWERS.whatIs} 지금은 주차대행(발렛) 업체부터 예약할 수 있고, 사설주차장은 준비 중입니다. 직접 확인한 업체만 비교·예약하며, 예약 후 위치·사진·보험을 내 예약에서 확인할 수 있습니다. 에어픽과 입점 업체는 공항공사가 지정한 공식 주차대행 업체가 아니며, 주차대행은 각 입점 업체가 합니다.`,
       },
       {
         id: 'private-lot',
@@ -73,8 +72,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
         id: 'pickup',
         question: '픽업지는 어디서 확인하나요?',
         shortAnswer: SHORT_ANSWERS.pickup,
-        answer:
-          '픽업지는 업체와 터미널마다 다릅니다. 접수 후 내 예약 카드와 접수증에 그 업체의 픽업지가 나옵니다.',
+        answer: `${SHORT_ANSWERS.pickup} 예약 전에는 업체 상세의 「이 상품」에서 인계 방식을 먼저 볼 수 있습니다.`,
       },
       {
         id: 'book-change',

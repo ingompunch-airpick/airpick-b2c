@@ -587,7 +587,7 @@ ${longStayHtml}
       <section class="section"><h2>사업자 정보</h2><div class="card"><p>상호·연락처는 아래 푸터를 확인해 주세요.</p></div></section>
       ${LEGAL_SITE_FOOTER_HTML}
     </div>
-    <script src="/seo-back.js?v=20261129a" defer></script>
+    <script src="/seo-back.js?v=20261129b" defer></script>
   </body>
 </html>
 `;

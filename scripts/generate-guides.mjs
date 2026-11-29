@@ -15,6 +15,8 @@ const root = path.resolve(__dirname, '..');
 const dataPath = path.join(root, 'data/guides/pages.json');
 const outRoot = path.join(root, 'public/guides');
 const llmsPath = path.join(root, 'public/llms.txt');
+/** generate-pricing 이 매 빌드 때 Firestore 요금으로 쓰는 파일 (git 미추적 — 없으면 요금 상자 생략) */
+const profilesPath = path.join(root, 'data/partners/profiles.generated.json');
 const LLMS_START = '<!-- guides:auto:start -->';
 const LLMS_END = '<!-- guides:auto:end -->';
 
@@ -85,7 +87,7 @@ function pageChrome(title) {
 }
 
 function seoBackScript() {
-  return `<script src="/seo-back.js?v=20261129a" defer></script>`;
+  return `<script src="/seo-back.js?v=20261129b" defer></script>`;
 }
 
 function howToJsonLd(howTo, pageUrl) {
@@ -133,7 +135,85 @@ ${items}
       </section>`;
 }
 
-function renderPage(page, publishedPages) {
+/* ── 오늘 요금 상자 ──────────────────────────────────────────
+   pages.json 의 priceBox: { terminal?: 'T1'|'T2', parking?: '실내'|'야외', days?: 2|3|5|7 } 또는 false.
+   없으면 기본(3일 = 2박 3일, 터미널·실내/야외 전부). 숫자는 앱 목록과 같은 계산(generate-pricing). */
+const PRICE_BOX_OFF_DEFAULT = new Set(['esim-beginner', 'change-cancel', 'smartpass', 'car-damage-found', 'dawn-flight', 'month-long-parking']);
+
+function won(n) {
+  return `${Math.round(n).toLocaleString('ko-KR')}원`;
+}
+
+function ymdLabel(ymd) {
+  const m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const w = '일월화수목금토'[d.getDay()];
+  return `${Number(m[2])}월 ${Number(m[3])}일(${w})`;
+}
+
+function priceBoxSpec(page) {
+  if (page.priceBox === false) return null;
+  if (page.priceBox && typeof page.priceBox === 'object') return { days: 3, ...page.priceBox };
+  if (PRICE_BOX_OFF_DEFAULT.has(page.slug)) return null;
+  return { days: 3 };
+}
+
+function priceBoxHref(spec, slug) {
+  const q = new URLSearchParams();
+  if (spec.terminal) q.set('terminal', spec.terminal);
+  if (spec.parking) q.set('parking', spec.parking === '실내' ? 'indoor' : 'outdoor');
+  const qs = q.toString();
+  return withGuideSrc(qs ? `/?${qs}` : '/', slug);
+}
+
+function priceBoxHtml(page, priceData) {
+  const spec = priceBoxSpec(page);
+  if (!spec || !priceData?.partners?.length) return '';
+  const days = Number(spec.days) || 3;
+  const terminals = spec.terminal ? [spec.terminal] : ['T1', 'T2'];
+  const parkings = spec.parking ? [spec.parking] : ['실내', '야외'];
+  const cell = (terminal, parking) => {
+    const totals = [];
+    for (const p of priceData.partners) {
+      const ex = (p.examples || []).find(
+        (e) => e.terminal === terminal && e.parking === parking && Number(e.days) === days
+      );
+      if (ex && Number(ex.total) > 0) totals.push(Number(ex.total));
+    }
+    if (!totals.length) return null;
+    return { min: Math.min(...totals), count: totals.length };
+  };
+  const rows = [];
+  for (const t of terminals) {
+    const cols = parkings.map((pk) => cell(t, pk));
+    if (cols.every((c) => !c)) continue;
+    rows.push(
+      `            <tr><th scope="row">${t === 'T1' ? '1터미널' : '2터미널'}</th>${cols
+        .map((c) => (c ? `<td><strong>${won(c.min)}부터</strong><br /><span class="muted">업체 ${c.count}곳</span></td>` : '<td>-</td>'))
+        .join('')}</tr>`
+    );
+  }
+  if (!rows.length) return '';
+  const start = ymdLabel(priceData.startYmd);
+  const asOf = formatUpdated(priceData.asOf);
+  const stay = `${days - 1}박 ${days}일`;
+  const href = priceBoxHref(spec, page.slug);
+  return `      <section class="section price-box" aria-label="오늘 요금">
+        <h2>오늘 요금 · ${stay}</h2>
+        <p class="muted">${start ? `${esc(start)} 오전 10시에 맡기고 ${stay} 뒤 같은 시각에 찾는 경우,` : `${stay} 기준,`} 입점 업체 요금 중 가장 낮은 금액이에요. 날짜·시간·인계 방식에 따라 달라져요.</p>
+        <table>
+          <thead><tr><th scope="col">터미널</th>${parkings.map((pk) => `<th scope="col">${pk}</th>`).join('')}</tr></thead>
+          <tbody>
+${rows.join('\n')}
+          </tbody>
+        </table>
+        <p class="muted" style="font-size:0.8125rem">${asOf ? `${asOf} 기준 · ` : ''}앱 비교 화면과 같은 계산 · <a href="/pricing/">업체별 요금표</a></p>
+        <a class="cta" href="${esc(href)}">내 일정으로 요금 보기</a>
+      </section>`;
+}
+
+function renderPage(page, publishedPages, priceData) {
   const url = `https://www.에어픽.kr/guides/${page.slug}/`;
   const ctaHref = withGuideSrc(page.ctaHref || '/', page.slug);
   const secondaryHref = withGuideSrc('/', page.slug);
@@ -285,6 +365,8 @@ ${JSON.stringify(graph, null, 2)}
         <a class="cta" href="${esc(ctaHref)}">${esc(page.ctaLabel)}</a>
         ${secondaryCta}
       </header>
+
+${priceBoxHtml(page, priceData)}
 
 ${howToHtml}
 
@@ -590,6 +672,17 @@ async function main() {
     console.log(`[guides] skip ${draftPages.length} draft (set AIRPICK_GUIDES_INCLUDE_DRAFT=1 for preview)`);
   }
 
+  // 오늘 요금 상자 — 3일 넘게 지난 요금이면 쓰지 않는다
+  let priceData = null;
+  try {
+    const pd = JSON.parse(await readFile(profilesPath, 'utf8'));
+    const ageDays = (Date.now() - Date.parse(pd.generatedAt || 0)) / 86400000;
+    if (Array.isArray(pd.partners) && pd.partners.length && ageDays <= 3) priceData = pd;
+    else console.log(`[guides] price box off (profiles ${Number.isFinite(ageDays) ? ageDays.toFixed(1) + 'd old' : 'invalid'})`);
+  } catch {
+    console.log('[guides] price box off (no profiles — run npm run pricing first)');
+  }
+
   await mkdir(outRoot, { recursive: true });
   await cleanGuideDirs(outputPages.map((p) => p.slug));
   await writeFile(path.join(outRoot, 'index.html'), renderIndex(publishedPages), 'utf8');
@@ -597,7 +690,7 @@ async function main() {
   for (const page of outputPages) {
     const dir = path.join(outRoot, page.slug);
     await mkdir(dir, { recursive: true });
-    await writeFile(path.join(dir, 'index.html'), renderPage(page, publishedPages), 'utf8');
+    await writeFile(path.join(dir, 'index.html'), renderPage(page, publishedPages, priceData), 'utf8');
     console.log(`[guides] wrote /guides/${page.slug}/${pageStatus(page) === 'draft' ? ' (draft)' : ''}`);
   }
   console.log(`[guides] wrote /guides/ index (${publishedPages.length} published)`);

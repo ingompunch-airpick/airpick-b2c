@@ -305,7 +305,7 @@ function pageChrome(title) {
 }
 
 function seoBackScript() {
-  return `<script src="/seo-back.js?v=20261129a" defer></script>`;
+  return `<script src="/seo-back.js?v=20261129b" defer></script>`;
 }
 
 /** 당분간 공개 HTML·JSON-LD에서 후기 날짜 숨김 */
@@ -730,11 +730,60 @@ ${LEGAL_SITE_FOOTER_HTML}
 `;
 }
 
-function renderHub(partners, reviewsByCompany) {
+/** 허브 비교표 — 업체별 2박 3일 요금(앱과 같은 계산)·보관·할증·보험·후기 */
+function hubCompareTableHtml(partners, reviewsByCompany, meta) {
+  const DAYS = 3;
+  const rows = partners
+    .map((p) => {
+      const ex = Array.isArray(p.examples) ? p.examples.filter((e) => Number(e.days) === DAYS) : [];
+      const minFor = (t) => {
+        const v = ex.filter((e) => e.terminal === t).map((e) => Number(e.total)).filter((n) => n > 0);
+        return v.length ? won(Math.min(...v)) + '부터' : '—';
+      };
+      const price = ex.length ? `1터미널 ${minFor('T1')}<br />2터미널 ${minFor('T2')}` : '일정 넣고 확인';
+      const night = p.night ? `+${won(p.night.price)}<br /><span class="note">${esc(p.night.start)}~${esc(p.night.end)}</span>` : '—';
+      const ins = p.insurance;
+      const insName = ins ? (String(ins.productName || '').includes('위험') ? '주차대행 보험' : ins.productName || '보험') : '';
+      const insCell = p.insuranceExpired
+        ? '갱신 확인 중'
+        : ins
+          ? `${esc(insName)}${ins.coverageLimitText ? `<br /><span class="note">${esc(ins.coverageLimitText)}</span>` : ''}`
+          : '서류 확인';
+      const bundle = resolveReviewBundle(p, reviewsByCompany);
+      const review = bundle ? `${esc(starsLabel(bundle.averageRating))}<br /><span class="note">${Number(bundle.reviewCount)}건</span>` : '새 업체';
+      return `              <tr>
+                <th scope="row"><a href="/partners/${esc(p.id)}/">${esc(p.name)}</a></th>
+                <td>${esc(lotLabel(p))}</td>
+                <td>${price}</td>
+                <td>${night}</td>
+                <td>${insCell}</td>
+                <td>${review}</td>
+              </tr>`;
+    })
+    .join('\n');
+  const when = meta?.startYmd ? `${esc(dotDate(meta.startYmd))} ${esc(meta.sampleTime || '10:00')}에 맡기고 2박 3일 뒤 같은 시각에 찾는 기준 총액` : '2박 3일 기준 총액';
+  return `
+      <section class="section" id="compare">
+        <h2>한눈에 비교</h2>
+        <p>요금은 앱 비교 화면과 같은 계산이에요${meta?.asOf ? ` (${esc(dotDate(meta.asOf))} 기준)` : ''}. 업체 이름을 누르면 요금 예시·보험·주차장·후기를 자세히 볼 수 있어요.</p>
+        <div class="card table-scroll">
+          <table class="pricing-table">
+            <caption>${when}</caption>
+            <thead><tr><th scope="col">업체</th><th scope="col">보관</th><th scope="col">2박 3일</th><th scope="col">야간·새벽 할증</th><th scope="col">보험(업체 등록)</th><th scope="col">후기</th></tr></thead>
+            <tbody>
+${rows}
+            </tbody>
+          </table>
+        </div>
+        <p class="note">야간·새벽 할증은 그 시간대에 맡기거나 찾을 때 각각 붙어요. 보험은 종류마다 보상 범위가 달라서, 업체 페이지의 보험 내용과 <a href="/guides/parking-insurance/">주차대행 보험 확인법</a>을 같이 보세요. 최종 금액은 예약 화면 기준이에요.</p>
+      </section>`;
+}
+
+function renderHub(partners, reviewsByCompany, meta = {}) {
   const url = 'https://www.에어픽.kr/partners/';
-  const title = '에어픽 입점 주차대행 업체 · 인천공항';
+  const title = '인천공항 주차대행 업체 비교 — 요금·보험·후기 한눈에 · 에어픽';
   const description =
-    '에어픽에서 예약할 수 있는 인천공항 주차대행 목록. 일정 넣어 비교하고, 맡긴 뒤 위치·사진·보험을 확인하세요.';
+    '에어픽에서 예약할 수 있는 인천공항 주차대행 업체를 2박 3일 요금, 실내·야외, 야간 할증, 보험, 후기로 한 표에 비교했어요. 요금은 매일 갱신돼요.';
   const answer =
     '에어픽이 확인한 업체만 모았어요. 비교·예약하고, 맡긴 뒤에는 위치·사진·보험까지 앱에서 볼 수 있어요.';
 
@@ -825,12 +874,14 @@ ${JSON.stringify(graph, null, 2)}
 
       <header class="hero">
         <p class="eyebrow">에어픽이 직접 확인한 업체</p>
-        <h1>에어픽에서 예약할 수 있는 업체</h1>
+        <h1>인천공항 주차대행 업체, 한눈에 비교</h1>
         <p class="answer"><strong>${esc(answer)}</strong></p>
         <p>지금 입점한 주차대행이에요. 사설주차장(키 맡김·셔틀)은 준비 중이에요. 아래에서 고른 뒤, 출국·귀국 일정을 넣고 바로 비교해 보세요.</p>
         <a class="cta" href="/">일정 넣고 비교·예약</a>
         <a class="cta secondary" href="/guides/parking-insurance/">보험은 어떻게 확인하나요?</a>
       </header>
+
+${hubCompareTableHtml(partners, reviewsByCompany, meta)}
 
       <section class="section">
         <h2>입점 업체</h2>
@@ -932,7 +983,7 @@ async function main() {
     );
   }
 
-  await writeFile(path.join(outRoot, 'index.html'), renderHub(partners, reviewsByCompany), 'utf8');
+  await writeFile(path.join(outRoot, 'index.html'), renderHub(partners, reviewsByCompany, meta), 'utf8');
   console.log(`[partners] wrote /partners/ hub (${partners.length} page(s))`);
 }
 
