@@ -23,7 +23,12 @@ import { LEGAL_SITE_FOOTER_HTML } from './legal-site-footer.mjs';
 import { parseVerificationView } from '../src/utils/verification';
 import { DEFAULT_CANCEL_CUTOFF_HOURS } from '../src/utils/reservationCancel';
 import { APP_CONFIG } from '../src/constants/appConfig';
-import { parseParkingProducts, findParkingProduct } from '../src/utils/parkingProducts';
+import {
+  parseParkingProducts,
+  findParkingProduct,
+  visibleParkingProducts,
+  parkingProductFacts,
+} from '../src/utils/parkingProducts';
 import { companyMatchesSearch } from '../src/utils/parkingType';
 import { calculateComparePrice } from '../src/utils/compareSort';
 import type { BookingSearch, Terminal } from '../src/types';
@@ -489,7 +494,7 @@ function buildHtml(opts: {
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png?v=8" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" />
-    <link rel="stylesheet" href="/seo.css?v=20261114b" />
+    <link rel="stylesheet" href="/seo.css?v=20261129c" />
     <style>
       .pricing-table th { vertical-align: top; }
       .pricing-day { display: block; font-weight: 700; }
@@ -839,6 +844,23 @@ function buildProfiles(companies: Company[], startYmd: string, asOf: string) {
           : null,
       t2Surcharge: numOrNull(c.t2Surcharge),
       handoff,
+      // 가이드 자동 표(전기차·인계 방식·운영 시간) — 앱 상세 「이 상품」과 같은 값·같은 기본값
+      products: visibleParkingProducts(c).map((p) => {
+        const facts = parkingProductFacts(p);
+        return {
+          lot: p.lot,
+          terminal: p.terminal,
+          curb: p.meet,
+          drop: p.drop,
+          ev: p.evCharging === 'yes',
+          key: facts.key || null,
+          operating: facts.operatingLine || null,
+          handoffLine: facts.handoffLine || null,
+          transferMinutes: p.transferMinutes ?? null,
+        };
+      }),
+      sameDayBlocked: data.sameDayBookingBlocked === true,
+      pickupLocation: str(data.pickupLocation) || null,
       cancel: {
         freeHours: DEFAULT_CANCEL_CUTOFF_HOURS,
         lateRefundPercent: Math.round(APP_CONFIG.refund.lateRefundRatio * 100),

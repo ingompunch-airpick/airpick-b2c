@@ -192,6 +192,9 @@ strong { font-weight: 700; color: var(--ink); }
 /* 표 */
 .section table, .card table { width: 100%; margin: 16px 0 0; border-collapse: separate; border-spacing: 0; font-size: 14px; line-height: 1.55; }
 .section > table { overflow: hidden; border-radius: var(--r-sm); background: #fff; border: 1px solid var(--border); }
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.data-block .table-scroll table, #compare .table-scroll table { min-width: 520px; }
+.section table caption { caption-side: top; text-align: left; font-size: 13px; color: var(--muted, #6b7280); padding: 0 0 6px; }
 .section th, .section td, .card th, .card td { padding: 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
 .section thead th, .card thead th { background: var(--sub); font-size: 13px; font-weight: 700; color: var(--muted); }
 .section tbody th, .card tbody th { color: var(--ink); white-space: nowrap; }

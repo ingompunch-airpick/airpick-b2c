@@ -213,6 +213,209 @@ ${rows.join('\n')}
       </section>`;
 }
 
+/* ── 업체 데이터 자동 문장·표 ─────────────────────────────────
+   pages.json 문자열의 {{토큰|없을 때 문장}} 을 매 빌드 B2B 값으로 바꾼다.
+   dataBlock: 'night' | 'ev' | 'sameday' | 'handoff' | 'insurance' — 업체별 표(매시간 갱신). */
+function joinNames(list) {
+  return list.map((p) => p.name).join('·');
+}
+
+function manWon(n, unit = true) {
+  const v = Math.round(Number(n) || 0);
+  const man = Math.floor(v / 10000);
+  const cheon = Math.round((v % 10000) / 1000);
+  let out;
+  if (man > 0 && v % 1000 === 0) out = cheon ? `${man}만 ${cheon}천` : `${man}만`;
+  else if (man === 0 && v % 1000 === 0 && v > 0) out = `${cheon}천`;
+  else return won(v);
+  return unit ? `${out} 원` : out;
+}
+
+function lotsOfProducts(p) {
+  const lots = new Set((p.products || []).map((x) => x.lot));
+  if (!lots.size) {
+    if (p.supportsIndoor) lots.add('indoor');
+    if (p.supportsOutdoor) lots.add('outdoor');
+  }
+  return lots;
+}
+
+function lotText(lots) {
+  const out = [];
+  if (lots.has('indoor')) out.push('실내');
+  if (lots.has('outdoor')) out.push('야외');
+  return out.join('·') || '—';
+}
+
+function handoffKinds(p) {
+  const prods = p.products || [];
+  return { curb: prods.some((x) => x.curb), drop: prods.some((x) => x.drop) };
+}
+
+function insuranceName(p) {
+  return p.insurance?.productName || '';
+}
+
+function buildTokens(priceData) {
+  if (!priceData?.partners?.length) return {};
+  const ps = priceData.partners;
+  const t = {};
+  const asOf = formatUpdated(priceData.asOf);
+  if (asOf) t.asOf = asOf;
+  t.partnerCount = `${ps.length}곳`;
+  const ev = ps.filter((p) => (p.products || []).some((x) => x.ev));
+  t.evClause = ev.length ? `${joinNames(ev)} ${ev.length}곳이에요` : '아직 없어요';
+  const nights = ps.map((p) => p.night?.price).filter((n) => Number(n) > 0);
+  if (nights.length) {
+    const lo = Math.min(...nights);
+    const hi = Math.max(...nights);
+    t.nightClause = lo === hi ? `회당 ${manWon(lo)}이에요` : `회당 ${manWon(lo, false)}~${manWon(hi)}이에요`;
+    const starts = new Set(ps.map((p) => p.night && `${p.night.start}~${p.night.end}`).filter(Boolean));
+    if (starts.size === 1 && ps.every((p) => p.night)) {
+      t.nightHours = [...starts][0];
+      t.nightHoursClause = `지금 입점 업체는 모두 ${[...starts][0]}예요`;
+    }
+  }
+  const sameDay = ps.filter((p) => !p.sameDayBlocked);
+  t.sameDayClause =
+    sameDay.length === ps.length
+      ? `입점 업체 ${ps.length}곳 모두 당일 예약을 받아요`
+      : `입점 업체 ${ps.length}곳 중 ${sameDay.length}곳이 당일 예약을 받아요`;
+  const curb = ps.filter((p) => handoffKinds(p).curb);
+  const drop = ps.filter((p) => handoffKinds(p).drop);
+  if (curb.length) {
+    const fees = curb.flatMap((p) => [p.handoff?.curbT1, p.handoff?.curbT2]).filter((n) => typeof n === 'number');
+    t.curbFeeClause = fees.length && Math.max(...fees) === 0 ? '없어요' : '있는 곳이 있어요. 업체별 금액은 표를 보세요';
+  }
+  if (curb.length || drop.length) {
+    const parts = [];
+    if (curb.length) parts.push(`출국장에서 기사에게 넘기는 곳은 ${joinNames(curb)} ${curb.length}곳`);
+    if (drop.length) parts.push(`단기주차장에 직접 세우는 곳은 ${joinNames(drop)} ${drop.length}곳`);
+    t.handoffClause = `${parts.join(', ')}이에요`;
+  }
+  const byIns = new Map();
+  for (const p of ps) {
+    const n = insuranceName(p);
+    if (!n) continue;
+    byIns.set(n, (byIns.get(n) || 0) + 1);
+  }
+  if (byIns.size) t.insuranceClause = `${[...byIns].map(([n, c]) => `${n} ${c}곳`).join(', ')}이에요`;
+  return t;
+}
+
+const TOKEN_RE = /\{\{(\w+)(?:\|([^}]*))?\}\}/g;
+
+function resolveTokens(value, tokens) {
+  if (typeof value === 'string') return value.replace(TOKEN_RE, (_, k, fb) => tokens[k] ?? fb ?? '');
+  if (Array.isArray(value)) return value.map((v) => resolveTokens(v, tokens));
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) out[k] = resolveTokens(v, tokens);
+    return out;
+  }
+  return value;
+}
+
+const DATA_BLOCK_TITLES = {
+  night: '업체별 야간·새벽 할증',
+  ev: '업체별 전기차 충전',
+  sameday: '업체별 당일 예약',
+  handoff: '업체별 차 맡기는 방식',
+  insurance: '업체별 보험 (업체 등록 내용)',
+};
+
+function partnerLink(p) {
+  return `<a href="/partners/${esc(p.id)}/">${esc(p.name)}</a>`;
+}
+
+function dataBlockHtml(page, priceData) {
+  const kind = page.dataBlock;
+  if (!kind || !DATA_BLOCK_TITLES[kind]) return '';
+  const title = DATA_BLOCK_TITLES[kind];
+  if (!priceData?.partners?.length) {
+    return `      <section class="section">
+        <h2>${title}</h2>
+        <p>업체별 최신 내용은 <a href="/partners/">업체 비교표</a>와 각 업체 페이지에서 볼 수 있어요.</p>
+      </section>`;
+  }
+  const ps = priceData.partners;
+  let headers = [];
+  let rows = [];
+  let note = '';
+  if (kind === 'night') {
+    headers = ['업체', '보관', '할증 시간', '회당 할증', '2터미널 추가'];
+    rows = [...ps]
+      .sort((a, b) => (a.night?.price ?? 1e9) - (b.night?.price ?? 1e9) || a.name.localeCompare(b.name, 'ko'))
+      .map((p) => [
+        partnerLink(p),
+        lotText(lotsOfProducts(p)),
+        p.night ? `${esc(p.night.start)}~${esc(p.night.end)}` : '없음',
+        p.night ? `+${won(p.night.price)}` : '없음',
+        Number(p.t2Surcharge) > 0 ? `+${won(p.t2Surcharge)}` : '없음',
+      ]);
+    note = '할증 시간에 맡기거나 찾으면 각각 한 번씩 붙어요. 에어픽 비교 화면의 금액에는 이미 들어가 있어요.';
+  } else if (kind === 'ev') {
+    headers = ['업체', '보관', '전기차 충전'];
+    rows = [...ps]
+      .sort((a, b) => Number((b.products || []).some((x) => x.ev)) - Number((a.products || []).some((x) => x.ev)))
+      .map((p) => {
+        const evLots = new Set((p.products || []).filter((x) => x.ev).map((x) => x.lot));
+        return [partnerLink(p), lotText(lotsOfProducts(p)), evLots.size ? `<strong>가능</strong> (${lotText(evLots)})` : '안 됨'];
+      });
+    note = '업체가 「충전 가능」으로 등록한 상품만 가능으로 표시해요. 충전 요금·충전량은 업체에 확인하세요.';
+  } else if (kind === 'sameday') {
+    headers = ['업체', '보관', '당일 예약', '운영'];
+    rows = ps.map((p) => {
+      const op = [...new Set((p.products || []).map((x) => x.operating).filter(Boolean))].join(', ');
+      return [partnerLink(p), lotText(lotsOfProducts(p)), p.sameDayBlocked ? '안 됨' : '가능', esc(op || '업체 문의')];
+    });
+    note = '당일 예약이 가능해도 그 시간대 자리가 차면 비교 화면에 안 나와요. 지난 시간은 고를 수 없어요.';
+  } else if (kind === 'handoff') {
+    headers = ['업체', '보관', '맡기는 방식', '출국장 인계 추가요금'];
+    rows = ps.map((p) => {
+      const k = handoffKinds(p);
+      const way = [k.curb ? '출국장에서 기사에게' : '', k.drop ? '단기주차장에 직접 주차' : ''].filter(Boolean).join(' / ');
+      const fees = [p.handoff?.curbT1, p.handoff?.curbT2].filter((n) => typeof n === 'number');
+      const curbFee = !k.curb ? '—' : fees.length && Math.max(...fees) > 0 ? `+${won(Math.max(...fees))}까지` : '없음';
+      return [partnerLink(p), lotText(lotsOfProducts(p)), esc(way || '업체 문의'), curbFee];
+    });
+    note = '정확한 만나는 곳(층·출입문)은 예약 뒤 내 예약과 접수증에 나와요.';
+  } else if (kind === 'insurance') {
+    headers = ['업체', '보험 종류 · 보험사', '보상 한도 (등록 내용)', '보험 기간 끝'];
+    rows = ps.map((p) => {
+      const i = p.insurance;
+      if (p.insuranceExpired) return [partnerLink(p), '갱신 확인 중', '—', '—'];
+      if (!i) return [partnerLink(p), '서류 확인 중', '—', '—'];
+      return [
+        partnerLink(p),
+        `${esc(i.productName || '보험')}${i.provider ? `<br /><span class="muted">${esc(i.provider)}</span>` : ''}`,
+        esc(i.coverageLimitText || '—'),
+        esc(i.periodEnd ? dotDateLabel(i.periodEnd) : '—'),
+      ];
+    });
+    note = '보험 종류마다 보상하는 사고와 범위가 달라요. 증권은 업체 페이지에서 볼 수 있고, 보상 여부는 업체·보험사에 확인하세요.';
+  }
+  const asOf = formatUpdated(priceData.asOf);
+  return `      <section class="section data-block" aria-label="${esc(title)}">
+        <h2>${esc(title)}</h2>
+        <div class="card table-scroll">
+          <table${kind === 'insurance' ? ' style="min-width:680px"' : ''}>
+            <caption>${asOf ? `${asOf} 기준 · ` : ''}업체가 에어픽에 등록한 내용 · 매시간 갱신</caption>
+            <thead><tr>${headers.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead>
+            <tbody>
+${rows.map((r) => `              <tr>${r.map((c, i) => (i === 0 ? `<th scope="row">${c}</th>` : `<td>${c}</td>`)).join('')}</tr>`).join('\n')}
+            </tbody>
+          </table>
+        </div>
+        ${note ? `<p class="muted" style="font-size:0.875rem">${note}</p>` : ''}
+      </section>`;
+}
+
+function dotDateLabel(ymd) {
+  const m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[1]}.${m[2]}.${m[3]}` : String(ymd || '');
+}
+
 function renderPage(page, publishedPages, priceData) {
   const url = `https://www.에어픽.kr/guides/${page.slug}/`;
   const ctaHref = withGuideSrc(page.ctaHref || '/', page.slug);
@@ -347,7 +550,7 @@ ${page.howTo.steps.map((s) => `          <li><strong>${esc(s.name)}</strong> —
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" />
-    <link rel="stylesheet" href="/seo.css?v=20261114b" />
+    <link rel="stylesheet" href="/seo.css?v=20261129c" />
     <script type="application/ld+json">
 ${JSON.stringify(graph, null, 2)}
     </script>
@@ -367,6 +570,8 @@ ${JSON.stringify(graph, null, 2)}
       </header>
 
 ${priceBoxHtml(page, priceData)}
+
+${dataBlockHtml(page, priceData)}
 
 ${howToHtml}
 
@@ -496,7 +701,7 @@ ${items}
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" />
-    <link rel="stylesheet" href="/seo.css?v=20261114b" />
+    <link rel="stylesheet" href="/seo.css?v=20261129c" />
     <script type="application/ld+json">
 ${JSON.stringify(graph, null, 2)}
     </script>
@@ -659,17 +864,9 @@ async function cleanGuideDirs(keepSlugs) {
 
 async function main() {
   const raw = await readFile(dataPath, 'utf8');
-  const { pages } = JSON.parse(raw);
-  if (!Array.isArray(pages) || pages.length === 0) {
+  const { pages: rawPages } = JSON.parse(raw);
+  if (!Array.isArray(rawPages) || rawPages.length === 0) {
     throw new Error('data/guides/pages.json: pages[] 가 비어 있습니다.');
-  }
-
-  const publishedPages = pages.filter(isPublished);
-  const draftPages = pages.filter((p) => pageStatus(p) === 'draft');
-  const outputPages = includeDraft ? [...publishedPages, ...draftPages] : publishedPages;
-
-  if (!includeDraft && draftPages.length > 0) {
-    console.log(`[guides] skip ${draftPages.length} draft (set AIRPICK_GUIDES_INCLUDE_DRAFT=1 for preview)`);
   }
 
   // 오늘 요금 상자 — 3일 넘게 지난 요금이면 쓰지 않는다
@@ -681,6 +878,17 @@ async function main() {
     else console.log(`[guides] price box off (profiles ${Number.isFinite(ageDays) ? ageDays.toFixed(1) + 'd old' : 'invalid'})`);
   } catch {
     console.log('[guides] price box off (no profiles — run npm run pricing first)');
+  }
+
+  // {{토큰}} → B2B 값 (없으면 | 뒤 문장)
+  const pages = resolveTokens(rawPages, buildTokens(priceData));
+
+  const publishedPages = pages.filter(isPublished);
+  const draftPages = pages.filter((p) => pageStatus(p) === 'draft');
+  const outputPages = includeDraft ? [...publishedPages, ...draftPages] : publishedPages;
+
+  if (!includeDraft && draftPages.length > 0) {
+    console.log(`[guides] skip ${draftPages.length} draft (set AIRPICK_GUIDES_INCLUDE_DRAFT=1 for preview)`);
   }
 
   await mkdir(outRoot, { recursive: true });

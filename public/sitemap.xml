@@ -110,7 +110,13 @@
   </url>
   <url>
     <loc>https://www.xn--oh5b1bw17d.kr/guides/curbside/</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.xn--oh5b1bw17d.kr/guides/handoff-by-partner/</loc>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -176,7 +182,13 @@
   </url>
   <url>
     <loc>https://www.xn--oh5b1bw17d.kr/guides/parking-insurance/</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.xn--oh5b1bw17d.kr/guides/insurance-compare/</loc>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -200,13 +212,19 @@
   </url>
   <url>
     <loc>https://www.xn--oh5b1bw17d.kr/guides/dawn-flight/</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.xn--oh5b1bw17d.kr/guides/night-surcharge-compare/</loc>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
     <loc>https://www.xn--oh5b1bw17d.kr/guides/check-before-valet/</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -235,8 +253,20 @@
     <priority>0.85</priority>
   </url>
   <url>
+    <loc>https://www.xn--oh5b1bw17d.kr/guides/same-day-booking/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
     <loc>https://www.xn--oh5b1bw17d.kr/guides/ev-import-car/</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.xn--oh5b1bw17d.kr/guides/large-car-valet/</loc>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>

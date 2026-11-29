@@ -630,7 +630,7 @@ function renderPartner(p, reviewsByCompany, meta = {}) {
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" />
-    <link rel="stylesheet" href="/seo.css?v=20261114b" />
+    <link rel="stylesheet" href="/seo.css?v=20261129c" />
     <script type="application/ld+json">
 ${JSON.stringify(graph, null, 2)}
     </script>
@@ -863,7 +863,7 @@ function renderHub(partners, reviewsByCompany, meta = {}) {
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" />
-    <link rel="stylesheet" href="/seo.css?v=20261114b" />
+    <link rel="stylesheet" href="/seo.css?v=20261129c" />
     <script type="application/ld+json">
 ${JSON.stringify(graph, null, 2)}
     </script>
