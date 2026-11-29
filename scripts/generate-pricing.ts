@@ -43,6 +43,15 @@ const LLMS_END = '<!-- pricing:auto:end -->';
 
 const SAMPLE_TIME = '10:00';
 const STAY_DAYS = [3, 5, 7] as const;
+/** 오래 맡길 때 — 「한 달 장기주차」 검색용. 앱 견적과 같은 계산 */
+const LONG_DAYS = [15, 30] as const;
+/**
+ * 인천공항 공식 장기주차장 소형차 하루 최대 요금 — 가이드 airport-parking-fee 와 같은 출처·확인일.
+ * 바뀌면 여기와 가이드를 같이 고친다.
+ */
+const OFFICIAL_LONG_TERM_DAILY_MAX = 9000;
+const OFFICIAL_RATE_CHECKED = '2026-11-23';
+const OFFICIAL_RATE_URL = 'https://www.airport.kr/ap_ko/969/subview.do';
 
 const firebaseConfig = {
   projectId: 'airpick-reservation',
@@ -216,7 +225,11 @@ function appListPrice(
   return calculateComparePrice(company, search, 0);
 }
 
-function buildCells(companies: Company[], startYmd: string): Cell[] {
+function buildCells(
+  companies: Company[],
+  startYmd: string,
+  stayDays: readonly number[] = STAY_DAYS
+): Cell[] {
   const cells: Cell[] = [];
   for (const company of companies) {
     const partnerName = displayCompanyName(company.name);
@@ -225,7 +238,7 @@ function buildCells(companies: Company[], startYmd: string): Cell[] {
         { indoor: false, parking: '야외' as const },
         { indoor: true, parking: '실내' as const },
       ]) {
-        for (const days of STAY_DAYS) {
+        for (const days of stayDays) {
           const arrivalDate = endDateForStay(startYmd, days);
           const total = appListPrice(company, terminal, mode.indoor, startYmd, arrivalDate);
           if (total == null) continue;
@@ -370,13 +383,69 @@ function pricingJsonLd(opts: { asOf: string; startYmd: string; companies: Compan
   };
 }
 
+/** 같은 기간(맡긴 시각~찾는 시각)을 공식 장기주차장에 세웠을 때 — 24시간마다 하루 최대 요금 */
+function officialLongTermTotal(days: number): number {
+  return Math.max(0, days - 1) * OFFICIAL_LONG_TERM_DAILY_MAX;
+}
+
+/** 업체별로 그 기간에 가장 싼 조합 (터미널·실내/야외) */
+function cheapestLongCells(companies: Company[], longCells: Cell[]) {
+  return companies
+    .map((c) => {
+      const byDays = new Map<number, Cell>();
+      for (const cell of longCells.filter((x) => x.partnerId === c.id && x.total > 0)) {
+        const best = byDays.get(cell.days);
+        if (!best || cell.total < best.total) byDays.set(cell.days, cell);
+      }
+      return { name: displayCompanyName(c.name), byDays };
+    })
+    .filter((row) => row.byDays.size > 0);
+}
+
+function longStaySectionHtml(companies: Company[], longCells: Cell[], startYmd: string): string {
+  const rows = cheapestLongCells(companies, longCells);
+  if (!rows.length) return '';
+  const label = (cell: Cell | undefined) =>
+    cell
+      ? `${won(cell.total)}<span class="pricing-range">${cell.terminal === 'T1' ? '1터미널' : '2터미널'} · ${cell.parking}</span>`
+      : '—';
+  const head = LONG_DAYS.map((days) => {
+    const h = stayHeader(startYmd, days);
+    return `<th scope="col"><span class="pricing-day">${esc(formatStayPhrase(days))}</span><span class="pricing-range">${esc(h.sub)}</span></th>`;
+  }).join('');
+  const body = rows
+    .map(
+      (row) =>
+        `<tr><th scope="row">${esc(row.name)}</th>${LONG_DAYS.map((d) => `<td>${label(row.byDays.get(d))}</td>`).join('')}</tr>`
+    )
+    .join('\n            ');
+  const official = LONG_DAYS.map((d) => `<td>${won(officialLongTermTotal(d))}</td>`).join('');
+  return `
+      <section class="section" id="long-stay">
+        <h2>오래 맡길 때 — 15일·30일</h2>
+        <p>한 달 가까이 맡길 때 업체별로 <strong>가장 싼 조합</strong>(터미널·실내/야외)의 총액이에요. 앱 예약 화면과 같은 계산이고, 일정·시간에 따라 달라져요.</p>
+        <div class="card table-scroll">
+          <table class="pricing-table">
+            <thead><tr><th scope="col">업체</th>${head}</tr></thead>
+            <tbody>
+            ${body}
+            <tr><th scope="row">참고: 인천공항 장기주차장(직접 주차)</th>${official}</tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">장기주차장 금액은 소형차 하루 최대 ${won(OFFICIAL_LONG_TERM_DAILY_MAX)}을 같은 기간(24시간마다)으로 곱한 값이에요(<a href="${OFFICIAL_RATE_URL}" rel="noopener">인천공항 주차요금 안내</a>, ${esc(formatDisplayYmd(OFFICIAL_RATE_CHECKED))} 확인). 직접 세우고 셔틀로 터미널까지 가는 방식이라 주차대행과 서비스가 달라요. 자세한 비교는 <a href="/guides/month-long-parking/">한 달 장기주차 가이드</a>에 있어요.</p>
+      </section>`;
+}
+
 function buildHtml(opts: {
   asOf: string;
   startYmd: string;
   companies: Company[];
   cells: Cell[];
+  longCells?: Cell[];
 }): string {
   const { asOf, startYmd, companies, cells } = opts;
+  const longStayHtml = longStaySectionHtml(companies, opts.longCells || [], startYmd);
   const sections = companies
     .map((c) =>
       renderPartnerTable(
@@ -402,7 +471,7 @@ function buildHtml(opts: {
     <title>요금 안내 · 에어픽</title>
     <meta
       name="description"
-      content="에어픽 입점 주차대행 요금표. T1/T2·실내/야외·3·5·7일 기준 예상 요금(앱 견적과 동일 산식). 기준일 ${esc(asOf)}."
+      content="에어픽 입점 주차대행 요금표. T1/T2·실내/야외·3·5·7일과 15·30일 장기 기준 예상 요금(앱 견적과 동일 산식). 기준일 ${esc(asOf)}."
     />
     <link rel="canonical" href="https://www.에어픽.kr/pricing/" />
     <meta property="og:type" content="website" />
@@ -513,6 +582,7 @@ ${jsonLdForScript(pricingJsonLd({ asOf, startYmd, companies, cells }))}
       </section>
 
 ${sections}
+${longStayHtml}
 
       <section class="section"><h2>사업자 정보</h2><div class="card"><p>상호·연락처는 아래 푸터를 확인해 주세요.</p></div></section>
       ${LEGAL_SITE_FOOTER_HTML}
@@ -528,6 +598,7 @@ function buildLlmsBlock(opts: {
   startYmd: string;
   companies: Company[];
   cells: Cell[];
+  longCells?: Cell[];
 }): string {
   const { asOf, startYmd, companies, cells } = opts;
   const lines: string[] = [
@@ -559,6 +630,24 @@ function buildLlmsBlock(opts: {
         `- ${label}: 3일(${formatStayPhrase(3)}) ${won(totals[3] ?? 0)} · 5일(${formatStayPhrase(5)}) ${won(totals[5] ?? 0)} · 7일(${formatStayPhrase(7)}) ${won(totals[7] ?? 0)}`
       );
     }
+  }
+
+  const longRows = cheapestLongCells(companies, opts.longCells || []);
+  if (longRows.length) {
+    lines.push('### 오래 맡길 때 (업체별 가장 싼 조합)');
+    for (const row of longRows) {
+      lines.push(
+        `- ${row.name}: ${LONG_DAYS.map((d) => {
+          const cell = row.byDays.get(d);
+          return cell ? `${formatStayPhrase(d)} ${won(cell.total)}(${cell.terminal} ${cell.parking})` : `${formatStayPhrase(d)} —`;
+        }).join(' · ')}`
+      );
+    }
+    lines.push(
+      `- 참고 인천공항 장기주차장(소형, 하루 최대 ${won(OFFICIAL_LONG_TERM_DAILY_MAX)}, ${OFFICIAL_RATE_CHECKED} 확인): ${LONG_DAYS.map(
+        (d) => `${formatStayPhrase(d)} ${won(officialLongTermTotal(d))}`
+      ).join(' · ')}`
+    );
   }
 
   lines.push(LLMS_END);
@@ -779,10 +868,11 @@ async function main() {
   const asOf = kstTodayYmd();
   const startYmd = sampleStartYmd(asOf);
   const cells = buildCells(companies, startYmd);
+  const longCells = buildCells(companies, startYmd, LONG_DAYS);
 
   await mkdir(outDir, { recursive: true });
-  await writeFile(outHtml, buildHtml({ asOf, startYmd, companies, cells }), 'utf8');
-  await patchLlms(buildLlmsBlock({ asOf, startYmd, companies, cells }));
+  await writeFile(outHtml, buildHtml({ asOf, startYmd, companies, cells, longCells }), 'utf8');
+  await patchLlms(buildLlmsBlock({ asOf, startYmd, companies, cells, longCells }));
 
   // Firestore에서 새로 읽었을 때만 업체 상세 데이터를 갱신 (캐시로 돌 때는 지난 파일 유지)
   if (rawById.size) {
