@@ -14,6 +14,17 @@ import { getAuth, signInAnonymously } from 'firebase/auth';
 import { collection, getDocs, getFirestore, query, where } from 'firebase/firestore';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+/** 후기 공개용 차량번호 — 앞 첫 글자와 한글만 (src/utils/carMask.ts 와 같은 규칙) */
+function publicCarMask(raw) {
+  const t = String(raw || '').trim().replace(/\s+/g, '');
+  if (!t) return '';
+  const m = t.match(/^(.*)([가-힣])([0-9*]*)$/);
+  if (!m || !m[1]) return t.length <= 1 ? '*' : `${t[0]}${'*'.repeat(Math.min(t.length - 1, 7))}`;
+  const [, front, hangul, back] = m;
+  return `${front[0]}${'*'.repeat(front.length - 1)}${hangul}${'*'.repeat(Math.max(back.length, 4))}`;
+}
+
 const root = path.resolve(__dirname, '..');
 const pagesPath = path.join(root, 'data/partners/pages.json');
 const outPath = path.join(root, 'data/partners/reviews.generated.json');
@@ -48,7 +59,7 @@ function normalizeReview(id, data) {
     body: data.body ? String(data.body).trim().slice(0, 200) : undefined,
     photoUrls: photoUrls.length ? photoUrls : undefined,
     authorMask: String(data.authorMask || '익명').trim() || '익명',
-    carMask: data.carMask ? String(data.carMask).trim() : undefined,
+    carMask: data.carMask ? publicCarMask(data.carMask) || undefined : undefined,
     createdAt: String(data.createdAt || ''),
   };
 }

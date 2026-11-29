@@ -81,3 +81,118 @@
   });
   if (best) best.setAttribute('aria-current', 'page');
 })();
+
+/**
+ * 정적 페이지(가이드·업체·요금 등)로 바로 들어온 유입 기록.
+ * ChatGPT·검색에서 가이드로 온 손님은 지금까지 아무 데도 남지 않았다.
+ * - 첫 유입을 앱과 같은 자리(localStorage)에 남겨, 예약까지 가면 어디서 왔는지 알 수 있게
+ * - /api/visit 로 방문 수와 처음 들어온 페이지를 센다 (같은 탭·같은 날·같은 경로는 1번)
+ * 이름·연락처 같은 손님 정보는 보내지 않는다. 앱(src/utils/acquisition.ts)과 같은 규칙.
+ */
+(function () {
+  try {
+    var params = new URLSearchParams(location.search);
+    var refHost = '';
+    try {
+      refHost = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : '';
+    } catch (_) {
+      refHost = '';
+    }
+    var here = location.hostname.toLowerCase();
+    if (refHost && (refHost === here || /(^|\.)(xn--oh5b1bw17d\.kr|에어픽\.kr|airpick-b2c\.web\.app)$/.test(refHost))) {
+      return; // 우리 페이지끼리 이동
+    }
+    var aliases = {
+      chatgpt_com: 'chatgpt',
+      chat_openai_com: 'chatgpt',
+      openai_com: 'chatgpt',
+      perplexity_ai: 'perplexity',
+      www_perplexity_ai: 'perplexity',
+      claude_ai: 'claude',
+      gemini_google_com: 'gemini',
+      copilot_microsoft_com: 'copilot'
+    };
+    var norm = function (raw) {
+      var s = String(raw || '')
+        .trim()
+        .toLowerCase()
+        .replace(/\./g, '_')
+        .replace(/[^a-z0-9_-]/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^_|_$/g, '')
+        .slice(0, 40);
+      if (!/^[a-z0-9_-]{1,40}$/.test(s)) return '';
+      return aliases[s] || s;
+    };
+    var hostIs = function (h, needle) {
+      return h === needle || h.slice(-(needle.length + 1)) === '.' + needle;
+    };
+    var organic = function (h) {
+      if (!h) return '';
+      if (h === 'search.naver.com' || h === 'm.search.naver.com') return 'naver_search';
+      if (hostIs(h, 'blog.naver.com')) return 'naver_blog';
+      if (hostIs(h, 'cafe.naver.com')) return 'naver_cafe';
+      if (hostIs(h, 'gemini.google.com')) return 'gemini';
+      if (hostIs(h, 'google.com') || /^(www\.)?google\.[a-z.]+$/.test(h)) return 'google';
+      if (hostIs(h, 'chatgpt.com') || hostIs(h, 'chat.openai.com')) return 'chatgpt';
+      if (hostIs(h, 'perplexity.ai')) return 'perplexity';
+      if (hostIs(h, 'claude.ai')) return 'claude';
+      if (hostIs(h, 'copilot.microsoft.com')) return 'copilot';
+      if (hostIs(h, 'youtube.com') || h === 'youtu.be') return 'youtube';
+      if (h.indexOf('kakao') >= 0) return 'kakao';
+      return norm('ref_' + h);
+    };
+    var srcParam = norm(params.get('src') || params.get('source'));
+    var utm = norm(params.get('utm_source'));
+    var naverAd = params.get('n_campaign_type') ? 'naver_ad' : '';
+    // ChatGPT 광고는 OpenAI 가 oppref 를 항상 붙인다 — 있으면 광고, 없으면 ChatGPT 답변
+    var oppref = String(params.get('oppref') || '').slice(0, 80);
+    var source = oppref ? 'chatgpt_ad' : srcParam || utm || naverAd || organic(refHost);
+    var medium = oppref ? 'cpc' : srcParam ? 'src' : utm ? 'utm' : naverAd ? 'naver_ad' : 'referrer';
+    if (!source && /KAKAOTALK/.test(navigator.userAgent || '')) source = 'kakao';
+    if (!source) return; // 주소를 직접 쳤거나 즐겨찾기 — 세지 않음
+
+    var now = Date.now();
+    var monthMs = 30 * 24 * 60 * 60 * 1000;
+    var hit = {
+      source: source,
+      medium: medium,
+      campaign: String(params.get('utm_campaign') || params.get('cmp') || '').slice(0, 80),
+      clickId: oppref,
+      capturedAt: new Date(now).toISOString(),
+      expiresAt: new Date(now + monthMs).toISOString(),
+      referrerHost: refHost || 'direct',
+      landingPath: location.pathname.slice(0, 200),
+      seoLanding: true
+    };
+    try {
+      var old = JSON.parse(localStorage.getItem('airpick.acquisition') || 'null');
+      var oldEnd = old && (Date.parse(old.expiresAt || '') || Date.parse(old.capturedAt || '') + monthMs);
+      var valid = old && old.source && oldEnd > now;
+      var soft = valid && (old.medium === 'direct' || old.medium === 'referrer');
+      if (!valid || (soft && medium !== 'referrer')) {
+        localStorage.setItem('airpick.acquisition', JSON.stringify(hit));
+      }
+      localStorage.setItem('airpick.acquisition.last', JSON.stringify(hit));
+    } catch (_) {
+      /* 사생활 보호 모드 등 */
+    }
+
+    var day = new Date(now + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    var once = 'b2c.shortpath.' + source + '.' + day;
+    try {
+      if (sessionStorage.getItem(once)) return;
+      sessionStorage.setItem(once, '1');
+    } catch (_) {
+      /* 세션 저장이 막혀도 한 번은 보낸다 */
+    }
+    var body = JSON.stringify({ source: source, path: location.pathname, kind: 'visit' });
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon('/api/visit', new Blob([body], { type: 'text/plain' }));
+    } else if (window.fetch) {
+      fetch('/api/visit', { method: 'POST', body: body, keepalive: true });
+    }
+  } catch (_) {
+    /* 기록 실패는 화면에 영향 없음 */
+  }
+})();

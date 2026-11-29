@@ -454,6 +454,13 @@
         }
       },
       {
+        "source": "/api/visit",
+        "function": {
+          "functionId": "recordVisit",
+          "region": "asia-northeast3"
+        }
+      },
+      {
         "source": "/join",
         "destination": "/partner.html"
       },

@@ -27,6 +27,31 @@ function sanitizeNQuery(raw: string): string | null {
   return q;
 }
 
+/** 바깥에서 앱 화면으로 바로 들어왔는지 (우리 가이드·업체 페이지에서 넘어온 건 제외) */
+function cameFromOutside(): boolean {
+  try {
+    if (!document.referrer) return true;
+    const host = new URL(document.referrer).hostname.toLowerCase();
+    return host !== window.location.hostname.toLowerCase() && !/(^|\.)(xn--oh5b1bw17d\.kr|airpick-b2c\.web\.app)$/.test(host);
+  } catch {
+    return true;
+  }
+}
+
+/** 처음 들어온 페이지 — 방문은 위에서 세므로 페이지만 (Functions recordVisit) */
+function sendLandingBeacon(source: string, pathname: string): void {
+  try {
+    const body = JSON.stringify({ source, path: pathname || '/', kind: 'landing' });
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon('/api/visit', new Blob([body], { type: 'text/plain' }));
+    } else {
+      void fetch('/api/visit', { method: 'POST', body, keepalive: true });
+    }
+  } catch {
+    /* 기록 실패는 화면에 영향 없음 */
+  }
+}
+
 /** 경로·src·referrer 유입 1회(같은 소스·같은 날·같은 탭 세션은 1번). */
 export async function recordB2cShortPathVisit(
   pathname: string,
@@ -47,6 +72,10 @@ export async function recordB2cShortPathVisit(
     else sessionStorage.setItem(sk, '1');
   } catch {
     /* private mode 등 — 카운트는 시도 */
+  }
+
+  if (countVisit && opts?.allowOrganic !== false && cameFromOutside()) {
+    sendLandingBeacon(source, pathname);
   }
 
   const ref = doc(db, 'b2cShortPathStats', 'airpick', 'days', day);

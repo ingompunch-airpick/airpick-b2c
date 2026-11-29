@@ -85,7 +85,7 @@ function pageChrome(title) {
 }
 
 function seoBackScript() {
-  return `<script src="/seo-back.js?v=20261114b" defer></script>`;
+  return `<script src="/seo-back.js?v=20261129a" defer></script>`;
 }
 
 function howToJsonLd(howTo, pageUrl) {
@@ -253,6 +253,7 @@ ${page.howTo.steps.map((s) => `          <li><strong>${esc(s.name)}</strong> —
     ${isDraft ? '<meta name="robots" content="noindex,nofollow" />\n    ' : ''}<title>${esc(page.title)}</title>
     <meta name="description" content="${esc(page.description)}" />
     <link rel="canonical" href="${esc(url)}" />
+    <link rel="alternate" type="application/rss+xml" title="에어픽 가이드" href="/guides/feed.xml" />
     <meta property="og:type" content="article" />
     <meta property="og:title" content="${esc(page.h1)}" />
     <meta property="og:description" content="${esc(page.description)}" />
@@ -400,6 +401,7 @@ ${items}
       content="공항주차 방식(주차대행·사설주차장·셔틀), 주차대행 비교, 터미널, 보험, 이심 준비까지 — 출국 전 자주 묻는 가이드를 모았어요."
     />
     <link rel="canonical" href="${esc(url)}" />
+    <link rel="alternate" type="application/rss+xml" title="에어픽 가이드" href="/guides/feed.xml" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="출국 전에 궁금한 것부터 · 에어픽" />
     <meta property="og:description" content="공항주차 방식·주차대행·터미널·보험·이심, 출국 전 궁금한 것부터." />
@@ -500,6 +502,63 @@ async function patchLlmsGuides(publishedPages) {
   console.log('[guides] patched public/llms.txt guides section');
 }
 
+/** XML 본문용 — 가이드 설명에 <strong> 같은 태그가 섞여 있어 글자만 남긴다 */
+function xmlText(s) {
+  return String(s ?? '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+/** YYYY-MM-DD → RSS 날짜 (한국 시간 오전 9시) */
+function rssDate(ymd) {
+  const d = new Date(`${String(ymd).slice(0, 10)}T09:00:00+09:00`);
+  return Number.isNaN(d.getTime()) ? '' : d.toUTCString();
+}
+
+/**
+ * 가이드 RSS — 네이버 서치어드바이저·검색엔진이 새 글·고친 글을 빨리 가져가게.
+ * 고친 날(updated)이 최근인 글이 위로 온다.
+ */
+function renderRss(pages) {
+  const sorted = [...pages].sort((a, b) =>
+    String(b.updated || b.published || '').localeCompare(String(a.updated || a.published || ''))
+  );
+  const latest = sorted[0] ? sorted[0].updated || sorted[0].published : '';
+  const items = sorted
+    .map((p) => {
+      // 피드 안 주소는 ASCII(퓨니코드)로 — 한글 주소를 못 읽는 수집기가 있다
+      const link = `https://www.xn--oh5b1bw17d.kr/guides/${p.slug}/`;
+      const pub = rssDate(p.updated || p.published);
+      return [
+        '    <item>',
+        `      <title>${xmlText(p.h1 || p.title)}</title>`,
+        `      <link>${link}</link>`,
+        `      <guid isPermaLink="true">${link}</guid>`,
+        `      <description>${xmlText(p.description)}</description>`,
+        p.category ? `      <category>${xmlText(p.category)}</category>` : '',
+        pub ? `      <pubDate>${pub}</pubDate>` : '',
+        '    </item>',
+      ]
+        .filter(Boolean)
+        .join('\n');
+    })
+    .join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>에어픽 가이드 — 인천공항 주차대행</title>
+    <link>https://www.xn--oh5b1bw17d.kr/guides/</link>
+    <atom:link href="https://www.xn--oh5b1bw17d.kr/guides/feed.xml" rel="self" type="application/rss+xml" />
+    <description>인천공항 주차대행 이용 방법, 요금, 업체 고르는 기준, 주의할 점을 정리한 에어픽 가이드</description>
+    <language>ko</language>
+${latest ? `    <lastBuildDate>${rssDate(latest)}</lastBuildDate>\n` : ''}${items}
+  </channel>
+</rss>
+`;
+}
+
 async function cleanGuideDirs(keepSlugs) {
   const keep = new Set(keepSlugs);
   let entries = [];
@@ -542,6 +601,8 @@ async function main() {
     console.log(`[guides] wrote /guides/${page.slug}/${pageStatus(page) === 'draft' ? ' (draft)' : ''}`);
   }
   console.log(`[guides] wrote /guides/ index (${publishedPages.length} published)`);
+  await writeFile(path.join(outRoot, 'feed.xml'), renderRss(publishedPages), 'utf8');
+  console.log('[guides] wrote /guides/feed.xml');
 
   await patchLlmsGuides(publishedPages);
 }

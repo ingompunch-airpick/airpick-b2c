@@ -10,6 +10,17 @@ import { fileURLToPath } from 'node:url';
 import { LEGAL_SITE_FOOTER_HTML } from './legal-site-footer.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+/** 후기 공개용 차량번호 — 앞 첫 글자와 한글만 (src/utils/carMask.ts 와 같은 규칙) */
+function publicCarMask(raw) {
+  const t = String(raw || '').trim().replace(/\s+/g, '');
+  if (!t) return '';
+  const m = t.match(/^(.*)([가-힣])([0-9*]*)$/);
+  if (!m || !m[1]) return t.length <= 1 ? '*' : `${t[0]}${'*'.repeat(Math.min(t.length - 1, 7))}`;
+  const [, front, hangul, back] = m;
+  return `${front[0]}${'*'.repeat(front.length - 1)}${hangul}${'*'.repeat(Math.max(back.length, 4))}`;
+}
+
 const root = path.resolve(__dirname, '..');
 const dataPath = path.join(root, 'data/partners/pages.json');
 const reviewsPath = path.join(root, 'data/partners/reviews.generated.json');
@@ -27,6 +38,15 @@ function esc(s) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+/** 받침 있으면 withBatchim, 없으면 without (한글이 아니면 without) */
+function particle(name, withBatchim, without) {
+  const chars = [...String(name)];
+  const last = chars[chars.length - 1];
+  const code = last ? last.codePointAt(0) : 0;
+  if (code >= 0xac00 && code <= 0xd7a3) return (code - 0xac00) % 28 === 0 ? without : withBatchim;
+  return without;
 }
 
 function topicParticle(name) {
@@ -186,6 +206,87 @@ function cancelSectionHtml(p) {
       </section>`;
 }
 
+/**
+ * 업체별 자주 묻는 질문 — AI·검색이 「와와발렛 요금」「와와발렛 예약」 같은 질문에
+ * 이 페이지(에어픽)를 근거로 답하게. 데이터에 있는 사실만 쓴다 (없으면 그 질문은 뺀다).
+ */
+function partnerFaqs(p, meta, reviewBundle) {
+  const name = String(p.name || '').trim();
+  const topic = topicParticle(name);
+  const faqs = [];
+  const ex = Array.isArray(p.examples) ? p.examples.filter((e) => Number(e.total) > 0) : [];
+  if (ex.length) {
+    const minDays = Math.min(...ex.map((e) => e.days));
+    const from = Math.min(...ex.filter((e) => e.days === minDays).map((e) => e.total));
+    const extras = [];
+    if (p.night) extras.push(`${p.night.start}~${p.night.end}에 맡기거나 찾으면 각각 ${won(p.night.price)}`);
+    if (p.t2Surcharge) extras.push(`2터미널은 ${won(p.t2Surcharge)}`);
+    faqs.push({
+      q: `${name} 요금은 얼마인가요?`,
+      a: [
+        `${dotDate(meta.asOf)} 에어픽 조회 기준 ${STAY_LABEL[minDays] || `${minDays}일`} ${won(from)}부터예요.`,
+        '터미널·실내/야외·맡기는 시간에 따라 달라져요.',
+        extras.length ? `${extras.join(', ')}이 더 붙어요.` : '',
+        '정확한 금액은 에어픽에서 일정을 넣으면 바로 나와요.',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    });
+  }
+  faqs.push({
+    q: `${name}${topic} 어떻게 예약하나요?`,
+    a: `에어픽(www.에어픽.kr)에서 출국·귀국 일정과 터미널을 넣고 ${name}${particle(name, '을', '를')} 골라 예약해요. 맡긴 뒤에는 주차 위치와 입고 사진을 에어픽 「내 예약」에서 볼 수 있어요.`,
+  });
+  faqs.push({
+    q: `${name}에 차는 어디서 맡기고 어디서 찾나요?`,
+    a: `맡기는 곳과 시간은 예약한 뒤 ${name}${particle(name, '이', '가')} 직접 안내해요. 귀국할 때 차를 받는 곳은 그날 공항 상황에 따라 업체가 정해 알려 줘요. 귀국편이 바뀌면 업체에 전화로 알려 주세요.`,
+  });
+  const ins = p.insurance;
+  if (ins && !p.insuranceExpired && ins.provider) {
+    const v = p.verification || {};
+    // 「에어픽 확인」 표와 같은 기준 — 기록이 있는데 보험 확인 날짜가 없으면 확인했다고 쓰지 않는다
+    const checked = !v.hasRecords || Boolean(v.insurance);
+    const insText = [ins.provider, ins.coverageLimitText].filter(Boolean).join(' · ');
+    faqs.push({
+      q: `${name} 보험은 있나요?`,
+      a: `${insText}${particle(insText, '으로', '로')} 등록돼 있어요. ${
+        checked ? '에어픽이 보험 서류를 받아 확인했어요.' : '에어픽 확인은 진행 중이에요.'
+      } 보장 내용은 보험 약관이 기준이에요.`,
+    });
+  }
+  const c = p.cancel || { freeHours: 24, lateRefundPercent: 50 };
+  faqs.push({
+    q: `${name} 예약을 취소하면 환불되나요?`,
+    a: `맡기기 ${Number(c.freeHours)}시간 전까지는 무료로 취소돼요. 그 뒤 맡기기 전까지는 ${Number(c.lateRefundPercent)}%를 돌려받고, 맡긴 뒤에는 환불되지 않아요.`,
+  });
+  if (reviewBundle && Number(reviewBundle.reviewCount) > 0) {
+    faqs.push({
+      q: `${name} 후기는 어떤가요?`,
+      a: `에어픽에서 예약하고 차를 찾아간 손님 ${Number(reviewBundle.reviewCount)}명이 평균 ${Number(
+        reviewBundle.averageRating
+      ).toFixed(1)}점을 줬어요. 후기는 출고까지 마친 손님만 쓸 수 있어요.`,
+    });
+  }
+  return faqs;
+}
+
+function faqSectionHtml(faqs) {
+  if (!faqs.length) return '';
+  const items = faqs
+    .map(
+      (f, i) => `        <details${i === 0 ? ' open' : ''}>
+          <summary>${esc(f.q)}</summary>
+          <p>${esc(f.a)}</p>
+        </details>`
+    )
+    .join('\n');
+  return `
+      <section class="section" id="faq">
+        <h2>자주 묻는 질문</h2>
+${items}
+      </section>`;
+}
+
 function pageChrome(title) {
   return `<header class="page-bar">
         <a class="page-bar-back" href="/" data-seo-back aria-label="뒤로">
@@ -204,7 +305,7 @@ function pageChrome(title) {
 }
 
 function seoBackScript() {
-  return `<script src="/seo-back.js?v=20261114b" defer></script>`;
+  return `<script src="/seo-back.js?v=20261129a" defer></script>`;
 }
 
 /** 당분간 공개 HTML·JSON-LD에서 후기 날짜 숨김 */
@@ -276,7 +377,7 @@ function reviewListHtml(recent) {
       if (!Number.isInteger(rating) || rating < 1 || rating > 5) return '';
       const date = formatReviewDate(r.createdAt);
       const author = String(r.authorMask || '익명').trim() || '익명';
-      const car = r.carMask ? ` · ${esc(String(r.carMask))}` : '';
+      const car = r.carMask ? ` · ${esc(publicCarMask(r.carMask))}` : '';
       const body = r.body ? `<p>${esc(String(r.body))}</p>` : '';
       const photos = Array.isArray(r.photoUrls)
         ? r.photoUrls
@@ -356,7 +457,7 @@ function renderPartner(p, reviewsByCompany, meta = {}) {
   const reviewBundle = resolveReviewBundle(p, reviewsByCompany);
 
   const url = `https://www.에어픽.kr/partners/${id}/`;
-  const title = `${name} · 인천공항 주차대행 (에어픽 입점)`;
+  const title = `${name} 요금·후기·예약 · 인천공항 주차대행 | 에어픽`;
   const particle = topicParticle(name);
   const description =
     p.description?.trim() ||
@@ -371,6 +472,7 @@ function renderPartner(p, reviewsByCompany, meta = {}) {
       ? `${name}${particle} 에어픽에서 예약할 수 있는 인천공항 주차대행이에요. ${lotLabel(p)} 보관, 1박 2일 ${won(firstExample)}부터예요.`
       : `${name}${particle} 에어픽 입점 업체예요. 일정 넣어 예약하면, 맡긴 뒤 위치·사진·보험을 앱에서 볼 수 있어요.`);
   const bookHref = `/?partner=${encodeURIComponent(id)}&src=partner_page`;
+  const faqs = partnerFaqs(p, meta, reviewBundle);
   const photo = (Array.isArray(p.images) && p.images[0]) || p.imageUrl?.trim() || '';
   const prototypeNote = p.isPrototype
     ? `<p class="note">이 페이지는 공개용 초안이에요. 입점 정보가 바뀌면 바로 반영됩니다.</p>`
@@ -400,6 +502,17 @@ function renderPartner(p, reviewsByCompany, meta = {}) {
       name: '인천국제공항',
     },
     parentOrganization: { '@id': 'https://www.에어픽.kr/#organization' },
+    // 예약은 에어픽에서 — AI·검색이 예약 주소를 바로 알 수 있게
+    potentialAction: {
+      '@type': 'ReserveAction',
+      target: {
+        '@type': 'EntryPoint',
+        urlTemplate: `https://www.에어픽.kr${bookHref}`,
+        inLanguage: 'ko-KR',
+        actionPlatform: ['http://schema.org/DesktopWebPlatform', 'http://schema.org/MobileWebPlatform'],
+      },
+      result: { '@type': 'Reservation', name: `${name} 인천공항 주차대행 예약` },
+    },
   };
 
   if (Array.isArray(p.examples) && p.examples.length) {
@@ -474,9 +587,24 @@ function renderPartner(p, reviewsByCompany, meta = {}) {
         description,
         isPartOf: { '@id': 'https://www.에어픽.kr/#website' },
         breadcrumb: { '@id': `${url}#breadcrumb` },
+        about: { '@id': `${url}#business` },
         inLanguage: 'ko-KR',
+        ...(meta.asOf ? { dateModified: meta.asOf } : {}),
       },
       localBusiness,
+      ...(faqs.length
+        ? [
+            {
+              '@type': 'FAQPage',
+              '@id': `${url}#faq`,
+              mainEntity: faqs.map((f) => ({
+                '@type': 'Question',
+                name: f.q,
+                acceptedAnswer: { '@type': 'Answer', text: f.a },
+              })),
+            },
+          ]
+        : []),
     ],
   };
 
@@ -569,6 +697,7 @@ ${JSON.stringify(graph, null, 2)}
 ${pricingSectionHtml(p, meta)}
 ${verificationSectionHtml(p)}
 ${cancelSectionHtml(p)}
+${faqSectionHtml(faqs)}
 ${reviewsSectionHtml(reviewBundle)}
       <section class="section">
         <h2>에어픽에서 예약하면</h2>

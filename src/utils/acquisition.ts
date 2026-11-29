@@ -65,6 +65,8 @@ export type AcquisitionHit = {
   naver?: NaverTrackParams;
   /** 인앱이면 표시 문자열 (예: KAKAOTALK) */
   inApp?: string;
+  /** 가이드·업체·요금 같은 정적 페이지로 바로 들어온 유입 (seo-back.js 가 남김) */
+  seoLanding?: boolean;
 };
 
 export type AcquisitionCaptureOpts = {
@@ -82,6 +84,22 @@ function campaignValue(raw: string | null | undefined): string {
   return (raw || '').trim().slice(0, 80);
 }
 
+/**
+ * 같은 곳을 가리키는 이름을 하나로 — ChatGPT 답변 링크는 utm_source=chatgpt.com 이 붙거나
+ * referrer 로 chatgpt 로 분류돼 표에 두 줄로 갈라졌다.
+ * ChatGPT 광고는 따로 센다 (아래 CHATGPT_AD_SOURCE · oppref).
+ */
+const SOURCE_ALIASES: Record<string, string> = {
+  chatgpt_com: 'chatgpt',
+  chat_openai_com: 'chatgpt',
+  openai_com: 'chatgpt',
+  perplexity_ai: 'perplexity',
+  www_perplexity_ai: 'perplexity',
+  claude_ai: 'claude',
+  gemini_google_com: 'gemini',
+  copilot_microsoft_com: 'copilot',
+};
+
 /** utm 등에 점이 있으면 _ 로 바꿈. 예약·방문 키용 */
 function normalizeSource(raw: string): string | null {
   const source = raw
@@ -93,7 +111,7 @@ function normalizeSource(raw: string): string | null {
     .replace(/^_|_$/g, '')
     .slice(0, 40);
   if (!SOURCE_KEY_RE.test(source) || RESERVED_PATHS.has(source)) return null;
-  return source;
+  return SOURCE_ALIASES[source] || source;
 }
 
 function isExpired(hit: AcquisitionHit, now = Date.now()): boolean {
@@ -156,8 +174,14 @@ function hostLooksLike(host: string, needle: string): boolean {
 }
 
 function hostIsGoogle(host: string): boolean {
-  return host === 'google.com' || host.endsWith('.google.com') || /^google\.[a-z.]+$/i.test(host);
+  return host === 'google.com' || host.endsWith('.google.com') || /^(www\.)?google\.[a-z.]+$/i.test(host);
 }
+
+/**
+ * ChatGPT 광고 클릭. OpenAI 가 광고 랜딩 주소에 oppref(클릭 번호)를 항상 붙이므로
+ * oppref 가 있으면 광고, 없으면 ChatGPT 답변(무료)으로 본다.
+ */
+export const CHATGPT_AD_SOURCE = 'chatgpt_ad';
 
 /** first-touch가 약한 유입(자동 분류)인지 */
 function isSoftFirstTouch(hit: AcquisitionHit): boolean {
@@ -167,6 +191,7 @@ function isSoftFirstTouch(hit: AcquisitionHit): boolean {
 /** src·utm·단축경로·네이버 광고로 찍힌 유입 */
 function isTaggedHit(hit: AcquisitionHit): boolean {
   return (
+    hit.source === CHATGPT_AD_SOURCE ||
     hit.medium === 'src' ||
     hit.medium === 'path' ||
     hit.medium === 'utm' ||
@@ -189,9 +214,13 @@ export function classifyOrganicSource(opts: {
   if (host === 'search.naver.com' || host === 'm.search.naver.com') return 'naver_search';
   if (hostLooksLike(host, 'blog.naver.com')) return 'naver_blog';
   if (hostLooksLike(host, 'cafe.naver.com')) return 'naver_cafe';
+  if (hostLooksLike(host, 'gemini.google.com')) return 'gemini';
   if (hostIsGoogle(host)) return 'google';
-  if (host === 'chatgpt.com' || hostLooksLike(host, 'chat.openai.com')) return 'chatgpt';
+  if (host === 'chatgpt.com' || hostLooksLike(host, 'chatgpt.com') || hostLooksLike(host, 'chat.openai.com'))
+    return 'chatgpt';
   if (hostLooksLike(host, 'perplexity.ai')) return 'perplexity';
+  if (hostLooksLike(host, 'claude.ai')) return 'claude';
+  if (hostLooksLike(host, 'copilot.microsoft.com')) return 'copilot';
   if (hostLooksLike(host, 'youtube.com') || host === 'youtu.be') return 'youtube';
   if (inApp === 'KAKAOTALK' || host.includes('kakao')) return 'kakao';
   if (!host || host === 'direct') return 'direct';
@@ -240,7 +269,8 @@ export function campaignFromLocation(
   const naver = readNaverParams(params);
   const landingPath = pathname || '/';
 
-  let source = srcParam || querySource || pathSource;
+  const oppref = campaignValue(params.get('oppref'));
+  let source = oppref ? CHATGPT_AD_SOURCE : srcParam || querySource || pathSource;
   if (!source && naver?.n_campaign_type) source = 'naver_ad';
   if (!source) {
     if (!allowOrganic) return null;
@@ -256,7 +286,8 @@ export function campaignFromLocation(
 
   let medium = queryMedium;
   if (!medium) {
-    if (srcParam) medium = 'src';
+    if (oppref) medium = 'cpc';
+    else if (srcParam) medium = 'src';
     else if (pathSource && !querySource) medium = 'path';
     else if (querySource) medium = 'utm';
     else if (naver?.n_campaign_type) medium = 'naver_ad';
@@ -322,6 +353,7 @@ function parseHit(raw: string | null): AcquisitionHit | null {
         typeof parsed.landingPath === 'string' ? parsed.landingPath.slice(0, 200) : undefined,
       ...(naver && Object.keys(naver).length ? { naver } : {}),
       inApp: typeof parsed.inApp === 'string' ? parsed.inApp.slice(0, 40) : undefined,
+      ...(parsed.seoLanding === true ? { seoLanding: true } : {}),
     });
     if (isExpired(hit)) return null;
     return hit;
@@ -395,7 +427,9 @@ export function captureAcquisitionFromLocation(
     writeAcquisition(hit, STORAGE_KEY);
     return hit;
   }
-  if (isSoftFirstTouch(existing) && isTaggedHit(hit)) {
+  // 정적 페이지(가이드 등)에서 우리 버튼(?src=guide_…)을 눌러 온 건 바깥 첫 유입을 덮지 않는다
+  const fromOwnPage = existing.seoLanding === true && hit.referrerHost === 'direct';
+  if (isSoftFirstTouch(existing) && isTaggedHit(hit) && !fromOwnPage) {
     writeAcquisition(hit, STORAGE_KEY);
     return hit;
   }

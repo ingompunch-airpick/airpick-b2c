@@ -26,14 +26,6 @@ function asciiUrl(url) {
 
 const EXCLUDE_PREFIXES = ['/my', '/r/', '/admin', '/api/'];
 
-function todayYmd() {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Seoul',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
-}
 
 function normalizePath(p) {
   const raw = String(p ?? '').trim();
@@ -68,7 +60,9 @@ async function main() {
     throw new Error('data/sitemap/urls.json: baseUrl 이 필요합니다.');
   }
 
-  const lastmodDefault = todayYmd();
+  // 날짜를 모르는 페이지는 lastmod 를 비운다. 배포일을 넣으면 안 바뀐 페이지도 매번
+  // 「오늘 바뀜」이 되어 IndexNow 로 계속 알리고, 검색엔진이 사이트맵 날짜를 믿지 않게 된다.
+  const lastmodDefault = '';
   const entries = [];
   const seen = new Set();
 
@@ -149,11 +143,22 @@ async function main() {
         seen.add(pathname);
         entries.push({
           loc: `${base}${pathname}`,
-          lastmod: page.updated ? String(page.updated).slice(0, 10) : lastmodDefault,
+          lastmod: String(page.updated || page.published || '').slice(0, 10),
           changefreq: 'weekly',
           priority: '0.85',
         });
       }
+    }
+    // 가이드 목록은 가장 최근에 고친 가이드 날짜
+    const hub = entries.find((e) => e.loc === `${base}/guides/`);
+    if (hub && Array.isArray(pages)) {
+      const latest = pages
+        .filter((p) => p?.status !== 'draft')
+        .map((p) => String(p?.updated || p?.published || '').slice(0, 10))
+        .filter(Boolean)
+        .sort()
+        .pop();
+      if (latest) hub.lastmod = latest;
     }
   } catch (err) {
     console.warn(`[sitemap] guides merge skipped: ${err.message}`);
@@ -166,8 +171,7 @@ async function main() {
   const body = entries
     .map(
       (e) => `  <url>
-    <loc>${escapeXml(asciiUrl(e.loc))}</loc>
-    <lastmod>${escapeXml(e.lastmod)}</lastmod>
+    <loc>${escapeXml(asciiUrl(e.loc))}</loc>${e.lastmod ? `\n    <lastmod>${escapeXml(e.lastmod)}</lastmod>` : ''}
     <changefreq>${escapeXml(e.changefreq)}</changefreq>
     <priority>${escapeXml(e.priority)}</priority>
   </url>`

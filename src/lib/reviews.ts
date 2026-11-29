@@ -8,6 +8,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import type { CompanyReview } from '../types';
+import { publicCarMask } from '../utils/carMask';
 
 export interface CompanyReviewSnapshot {
   recent: CompanyReview[];
@@ -28,7 +29,7 @@ function normalizeReview(id: string, data: Record<string, unknown>): CompanyRevi
       ? (data.photoUrls as unknown[]).map((u) => String(u || '').trim()).filter(Boolean)
       : undefined,
     authorMask: String(data.authorMask || '익명'),
-    carMask: data.carMask ? String(data.carMask) : undefined,
+    carMask: data.carMask ? publicCarMask(String(data.carMask)) || undefined : undefined,
     createdAt: String(data.createdAt || ''),
   };
 }
