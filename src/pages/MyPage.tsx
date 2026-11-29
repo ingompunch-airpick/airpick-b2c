@@ -274,6 +274,11 @@ export default function MyPage({
   const [reviewLinkHint, setReviewLinkHint] = useState('');
   const [member, setMember] = useState(() => readMember());
   const [pointBalance, setPointBalance] = useState(0);
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [withdrawAgree, setWithdrawAgree] = useState(false);
+  const [withdrawBusy, setWithdrawBusy] = useState(false);
+  const [withdrawError, setWithdrawError] = useState('');
+  const [withdrawDone, setWithdrawDone] = useState(false);
   const [lookupMode, setLookupMode] = useState<'member' | 'guest'>('guest');
   const [profileName, setProfileName] = useState(() => {
     const current = readMember();
@@ -594,6 +599,31 @@ export default function MyPage({
       if (!leavingUid || auth.currentUser?.uid !== leavingUid || auth.currentUser.isAnonymous) return;
       await signOut(auth);
     });
+  };
+
+  const closeWithdraw = () => {
+    if (withdrawBusy) return;
+    setWithdrawOpen(false);
+    setWithdrawAgree(false);
+    setWithdrawError('');
+  };
+
+  const confirmWithdraw = async () => {
+    if (!withdrawAgree || withdrawBusy) return;
+    setWithdrawBusy(true);
+    setWithdrawError('');
+    try {
+      const { deleteMyAccount } = await import('../lib/accountDelete');
+      await deleteMyAccount();
+      setWithdrawOpen(false);
+      setWithdrawAgree(false);
+      setWithdrawDone(true);
+      logout();
+    } catch (err) {
+      setWithdrawError(err instanceof Error ? err.message : '탈퇴를 마치지 못했어요. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      setWithdrawBusy(false);
+    }
   };
 
   const startKakaoLogin = async () => {
@@ -1079,7 +1109,94 @@ export default function MyPage({
           {bookerError ? (
             <p className="mt-2 px-1 text-[14px] font-semibold text-rose-500">{bookerError}</p>
           ) : null}
+          <div className="mt-2 flex justify-end gap-2 px-1 text-[13px] font-medium text-[#0f1a2e]/40">
+            <button type="button" onClick={logout} className="hover:text-[#0f1a2e]/70">
+              로그아웃
+            </button>
+            <span aria-hidden>·</span>
+            <button type="button" onClick={() => setWithdrawOpen(true)} className="hover:text-[#0f1a2e]/70">
+              회원 탈퇴
+            </button>
+          </div>
         </section>
+      ) : null}
+
+      {withdrawDone && !member ? (
+        <p className="rounded-2xl bg-[#f4f5f7] px-4 py-3 text-[14px] font-semibold text-[#0f1a2e]">
+          탈퇴가 끝났어요. 그동안 에어픽을 이용해 주셔서 감사합니다.
+        </p>
+      ) : null}
+
+      {withdrawOpen && member ? (
+        <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center">
+          <button type="button" className="absolute inset-0 bg-[#0f1a2e]/50" aria-label="닫기" onClick={closeWithdraw} />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="회원 탈퇴"
+            className="relative z-10 w-full max-w-lg rounded-t-3xl bg-white px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-3xl"
+          >
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <h3 className="text-base font-bold text-[#0f1a2e]">회원 탈퇴</h3>
+              <button type="button" onClick={closeWithdraw} className="shrink-0 rounded-full p-1.5 hover:bg-[#f4f5f7]" aria-label="닫기">
+                <X size={18} className="text-[#0f1a2e]/55" />
+              </button>
+            </div>
+            <ul className="space-y-1.5 text-[14px] font-medium leading-relaxed text-[#0f1a2e]">
+              <li>· 탈퇴하면 회원 정보와 알림 설정이 지워지고 되돌릴 수 없어요.</li>
+              {pointBalance > 0 ? (
+                <li>· 남은 포인트 {pointBalance.toLocaleString()}원이 사라져요.</li>
+              ) : null}
+              <li>· 진행 중인 예약이 있으면 예약이 끝난 뒤 탈퇴할 수 있어요.</li>
+              <li>· 지난 예약·결제 기록은 개인정보처리방침에 적힌 기간 동안 보관돼요.</li>
+            </ul>
+            {marketingOptIn ? (
+              <div className="mt-4 rounded-2xl bg-[#f4f5f7] px-4 py-3">
+                <p className="text-[14px] font-semibold text-[#0f1a2e]">광고 문자만 그만 받고 싶으신가요?</p>
+                <button
+                  type="button"
+                  disabled={marketingSaving}
+                  onClick={() => {
+                    void onToggleMarketing();
+                    closeWithdraw();
+                  }}
+                  className="mt-2 w-full rounded-xl bg-white py-2.5 text-[14px] font-bold text-[#0f1a2e] ring-1 ring-[#0f1a2e]/12 disabled:opacity-60"
+                >
+                  탈퇴하지 않고 광고만 끄기
+                </button>
+              </div>
+            ) : null}
+            <label className="mt-4 flex items-center gap-2 text-[14px] font-semibold text-[#0f1a2e]">
+              <input
+                type="checkbox"
+                checked={withdrawAgree}
+                onChange={(e) => setWithdrawAgree(e.target.checked)}
+                className="h-4 w-4 accent-[#0f1a2e]"
+              />
+              위 내용을 확인했어요
+            </label>
+            {withdrawError ? (
+              <p className="mt-2 text-[13px] font-semibold text-rose-600">{withdrawError}</p>
+            ) : null}
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                onClick={closeWithdraw}
+                className="flex-1 rounded-xl bg-[#f4f5f7] py-3 text-sm font-bold text-[#0f1a2e]"
+              >
+                닫기
+              </button>
+              <button
+                type="button"
+                disabled={!withdrawAgree || withdrawBusy}
+                onClick={() => void confirmWithdraw()}
+                className="flex-1 rounded-xl bg-rose-500 py-3 text-sm font-bold text-white disabled:opacity-50"
+              >
+                {withdrawBusy ? '탈퇴하는 중…' : '탈퇴하기'}
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
 
       {member ? (

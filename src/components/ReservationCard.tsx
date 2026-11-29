@@ -284,12 +284,18 @@ export default function ReservationCard({
           : reservation.paymentMethod;
   const freeCancelLine = formatFreeCancelUntilLine(reservation);
   // 결제한 예약: 지금 취소하면 얼마 환불되는지 (환불 규정 계산)
-  const paidRefundLine = (() => {
+  const paidRefund = (() => {
     if (reservation.paymentStatus !== 'paid' || !reservation.paidWon) return null;
     const checkIn = parseCheckInDate(reservation);
     if (!checkIn) return null;
-    return formatRefundLine(calcRefund({ checkIn, paidWon: reservation.paidWon, cancelAt: new Date() }));
+    return calcRefund({ checkIn, paidWon: reservation.paidWon, cancelAt: new Date() });
   })();
+  const paidRefundLine = paidRefund ? formatRefundLine(paidRefund) : null;
+  // 결제 없이(현장 결제) 잡은 예약은 돈이 오가지 않는다고 먼저 알려 준다
+  const unpaidCancelLine =
+    reservation.paymentStatus === 'paid' || reservation.paymentStatus === 'awaiting'
+      ? null
+      : '결제 전 예약이라 오가는 돈 없이 취소돼요.';
 
   if (reservation.status === 'cancelled') {
     const dep = reservation.departureDate.slice(5).replace('-', '.');
@@ -460,6 +466,15 @@ export default function ReservationCard({
       ) : null}
 
       <StatusTimeline status={reservation.status} />
+
+      {showParkedDetail && trackingAccess ? (
+        <p className="mt-3 rounded-xl bg-[#c9a962]/12 px-3 py-2 text-[13px] font-bold leading-snug text-[#0f1a2e]">
+          입고가 끝났어요.{' '}
+          {(checkInPhotos?.length ?? 0) > 0
+            ? `입고 사진 ${checkInPhotos?.length}장과 주차 위치를 아래에서 확인하세요.`
+            : '주차 위치를 아래에서 확인하세요. 입고 사진은 업체가 올리면 바로 보여요.'}
+        </p>
+      ) : null}
 
       {(checkInStaffLine || checkOutStaffLine) && (
         <div className="mt-2 space-y-0.5">
@@ -640,6 +655,22 @@ export default function ReservationCard({
                 </div>
                 {paidRefundLine ? (
                   <p className="mt-1.5 text-[13px] font-bold leading-relaxed text-ink">{paidRefundLine}</p>
+                ) : unpaidCancelLine ? (
+                  <p className="mt-1.5 text-[13px] font-bold leading-relaxed text-ink">{unpaidCancelLine}</p>
+                ) : null}
+                {paidRefund && paidRefund.ratio < 1 ? (
+                  <p className="mt-1 text-[13px] font-medium leading-relaxed text-ink">
+                    출국편이 결항됐다면 여기서 취소하지 말고{' '}
+                    <a
+                      href={COMPANY_LEGAL.kakaoChatUrl}
+                      target="_blank"
+                      rel="noopener"
+                      className="font-bold underline underline-offset-2"
+                    >
+                      카카오 채널
+                    </a>
+                    로 결항 문자를 보내 주세요. 전액 환불해 드려요.
+                  </p>
                 ) : null}
                 <p className="mt-1.5 text-[13px] font-medium leading-relaxed text-muted">
                   취소 후에는 되돌릴 수 없습니다. 예약 비밀번호 4자리를 입력해 주세요.
