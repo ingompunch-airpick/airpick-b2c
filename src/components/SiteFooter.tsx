@@ -6,6 +6,7 @@ import {
   POLICY_PATHS,
 } from '../constants/companyLegal';
 import { buildTelHref, formatPhoneDisplay } from '../utils/contact';
+import { listOfficialChannelLinks } from '../constants/officialChannels';
 
 /** 홈·앱 하단 — 메뉴는 ≡ 시트. 사업자·정책은 크롤러가 읽도록 항상 노출 */
 export default function SiteFooter({ tone = 'default' }: { tone?: 'default' | 'premium' }) {
@@ -55,6 +56,25 @@ export default function SiteFooter({ tone = 'default' }: { tone?: 'default' | 'p
           고객문의
         </a>
       </nav>
+
+      <p className="mt-1 text-[12px] font-medium text-muted">
+        공식 채널:{' '}
+        {listOfficialChannelLinks()
+          .filter((c) => c.id !== 'kakao')
+          .map((c, i) => (
+            <span key={c.id}>
+              {i > 0 ? ' | ' : ''}
+              <a
+                href={c.href}
+                target="_blank"
+                rel="noopener noreferrer me"
+                className="text-brand underline-offset-2 hover:underline"
+              >
+                {c.label}
+              </a>
+            </span>
+          ))}
+      </p>
 
       <p className="mt-2 text-[12px] font-medium leading-relaxed text-muted">
         상호: {COMPANY_LEGAL.name}

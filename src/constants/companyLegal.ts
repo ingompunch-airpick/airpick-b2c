@@ -79,14 +79,21 @@ export const AIRPICK_CUSTOMER_PITCH =
  */
 export const OFFICIAL_CHANNEL_URLS: {
   kakao: string;
+  instagram: string | null;
+  youtube: string | null;
+  googleBusiness: string | null;
   naverBlog: string | null;
   naverPlace: string | null;
 } = {
   kakao: COMPANY_LEGAL.kakaoProfileUrl,
+  instagram: 'https://www.instagram.com/airpick.parking/',
+  youtube: 'https://www.youtube.com/@에어픽주차',
+  /** 구글 비즈니스 프로필 (지도 cid) */
+  googleBusiness: 'https://maps.google.com/?cid=7124918384874666483',
   /** 예: https://blog.naver.com/... — docs/naver 개설 후 기입 */
   naverBlog: null,
-  /** 네이버 플레이스 상세 URL — 개설 후 기입 */
-  naverPlace: null,
+  /** 네이버 플레이스 상세 URL */
+  naverPlace: 'https://map.naver.com/p/entry/place/2092034311',
 };
 
 /** Organization JSON-LD sameAs — null 제외 */

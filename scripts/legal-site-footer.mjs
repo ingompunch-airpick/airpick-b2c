@@ -30,6 +30,18 @@ export const LEGAL_SITE_FOOTER_HTML = `
           에어픽은 통신판매중개자로서 주차대행 서비스의 거래 당사자가 아니며,
           입점업체가 제공하는 서비스의 이행 및 책임은 해당 입점업체에 있습니다. 에어픽과 입점업체는 인천국제공항공사가 지정한 공식 주차대행 업체가 아닙니다.
         </p>
+        <p class="legal-footer-links">
+          공식 채널:
+          <a href="https://www.instagram.com/airpick.parking/" target="_blank" rel="noopener noreferrer me">인스타그램</a>
+          <span aria-hidden="true"> | </span>
+          <a href="https://www.youtube.com/@에어픽주차" target="_blank" rel="noopener noreferrer me">유튜브</a>
+          <span aria-hidden="true"> | </span>
+          <a href="https://pf.kakao.com/_lxhEnn" target="_blank" rel="noopener noreferrer me">카카오 채널</a>
+          <span aria-hidden="true"> | </span>
+          <a href="https://maps.google.com/?cid=7124918384874666483" target="_blank" rel="noopener noreferrer me">구글 지도</a>
+          <span aria-hidden="true"> | </span>
+          <a href="https://map.naver.com/p/entry/place/2092034311" target="_blank" rel="noopener noreferrer me">네이버 플레이스</a>
+        </p>
         <p>© 에어픽 공항주차. All rights reserved.</p>
       </footer>
 `.trim();

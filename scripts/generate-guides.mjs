@@ -215,7 +215,7 @@ ${rows.join('\n')}
 
 /* ── 업체 데이터 자동 문장·표 ─────────────────────────────────
    pages.json 문자열의 {{토큰|없을 때 문장}} 을 매 빌드 B2B 값으로 바꾼다.
-   dataBlock: 'night' | 'ev' | 'sameday' | 'handoff' | 'insurance' — 업체별 표(매시간 갱신). */
+   dataBlock: 'night' | 'ev' | 'sameday' | 'handoff' | 'insurance' | 'indoor' | 'compare' — 업체별 표(매시간 갱신). */
 function joinNames(list) {
   return list.map((p) => p.name).join('·');
 }
@@ -300,6 +300,10 @@ function buildTokens(priceData) {
     byIns.set(n, (byIns.get(n) || 0) + 1);
   }
   if (byIns.size) t.insuranceClause = `${[...byIns].map(([n, c]) => `${n} ${c}곳`).join(', ')}이에요`;
+  const indoor = ps.filter((p) => lotsOfProducts(p).has('indoor'));
+  t.indoorClause = indoor.length
+    ? `${joinNames(indoor)} ${indoor.length}곳이에요`
+    : '지금은 없어요';
   return t;
 }
 
@@ -322,7 +326,24 @@ const DATA_BLOCK_TITLES = {
   sameday: '업체별 당일 예약',
   handoff: '업체별 차 맡기는 방식',
   insurance: '업체별 보험 (업체 등록 내용)',
+  indoor: '실내 보관 업체와 요금',
+  compare: '에어픽 입점 업체 한눈에',
 };
+
+/** 업체 예시 요금(examples)에서 터미널·보관·일수 금액 */
+function exampleTotal(p, terminal, parking, days) {
+  const e = (p.examples || []).find((x) => x.terminal === terminal && x.parking === parking && x.days === days);
+  return e && Number(e.total) > 0 ? Number(e.total) : null;
+}
+
+/** 주차장 주소에서 「영종구 ○○로」 정도만 */
+function lotArea(p, type) {
+  const lot = (p.lots || []).find((l) => l.type === type);
+  if (!lot?.address) return '업체 페이지 참고';
+  const parts = String(lot.address).split(/\s+/);
+  const gu = parts.findIndex((w) => /구$|군$/.test(w));
+  return esc(gu >= 0 ? parts.slice(gu, gu + 2).join(' ') : parts.slice(0, 2).join(' '));
+}
 
 function partnerLink(p) {
   return `<a href="/partners/${esc(p.id)}/">${esc(p.name)}</a>`;
@@ -394,6 +415,38 @@ function dataBlockHtml(page, priceData) {
       ];
     });
     note = '보험 종류마다 보상하는 사고와 범위가 달라요. 증권은 업체 페이지에서 볼 수 있고, 보상 여부는 업체·보험사에 확인하세요.';
+  }
+  else if (kind === 'indoor') {
+    headers = ['업체', '실내 주차장 위치', '1터미널 실내 3일', '1터미널 실내 5일', '2터미널 추가'];
+    rows = ps
+      .filter((p) => lotsOfProducts(p).has('indoor'))
+      .map((p) => {
+        const d3 = exampleTotal(p, 'T1', '실내', 3);
+        const d5 = exampleTotal(p, 'T1', '실내', 5);
+        return [
+          partnerLink(p),
+          lotArea(p, 'indoor'),
+          d3 ? won(d3) : '업체 페이지 참고',
+          d5 ? won(d5) : '업체 페이지 참고',
+          Number(p.t2Surcharge) > 0 ? `+${won(p.t2Surcharge)}` : '없음',
+        ];
+      });
+    note = '야간·새벽 할증은 따로 붙어요. 주차장 사진과 정확한 주소는 업체 페이지에 있어요.';
+  } else if (kind === 'compare') {
+    headers = ['업체', '보관', '1터미널 3일부터', '야간 할증', '보험'];
+    rows = ps.map((p) => {
+      const lots = lotsOfProducts(p);
+      const cands = [...lots].map((l) => exampleTotal(p, 'T1', l === 'indoor' ? '실내' : '야외', 3)).filter(Boolean);
+      const i = p.insurance;
+      return [
+        partnerLink(p),
+        lotText(lots),
+        cands.length ? won(Math.min(...cands)) : '업체 페이지 참고',
+        p.night ? `+${won(p.night.price)} (${esc(p.night.start)}~${esc(p.night.end)})` : '없음',
+        p.insuranceExpired ? '갱신 확인 중' : i?.productName ? esc(i.productName) : '서류 확인 중',
+      ];
+    });
+    note = '순위가 아니라 업체가 등록한 내용을 나란히 놓은 표예요. 내 날짜·터미널 금액은 비교 화면에서 보세요.';
   }
   const asOf = formatUpdated(priceData.asOf);
   return `      <section class="section data-block" aria-label="${esc(title)}">

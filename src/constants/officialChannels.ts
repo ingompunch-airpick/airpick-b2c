@@ -17,6 +17,22 @@ export function listOfficialChannelLinks(): OfficialChannelLink[] {
       note: `상담 ${COMPANY_LEGAL.supportHours}`,
     },
   ];
+  if (OFFICIAL_CHANNEL_URLS.instagram) {
+    links.push({
+      id: 'instagram',
+      label: '인스타그램',
+      href: OFFICIAL_CHANNEL_URLS.instagram,
+      note: '@airpick.parking',
+    });
+  }
+  if (OFFICIAL_CHANNEL_URLS.youtube) {
+    links.push({
+      id: 'youtube',
+      label: '유튜브',
+      href: OFFICIAL_CHANNEL_URLS.youtube,
+      note: '인천공항 주차·출국 영상',
+    });
+  }
   if (OFFICIAL_CHANNEL_URLS.naverBlog) {
     links.push({
       id: 'naver-blog',
