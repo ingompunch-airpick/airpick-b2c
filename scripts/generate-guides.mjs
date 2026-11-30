@@ -388,7 +388,9 @@ function dataBlockHtml(page, priceData) {
     headers = ['업체', '보관', '당일 예약', '운영'];
     rows = ps.map((p) => {
       const op = [...new Set((p.products || []).map((x) => x.operating).filter(Boolean))].join(', ');
-      return [partnerLink(p), lotText(lotsOfProducts(p)), p.sameDayBlocked ? '안 됨' : '가능', esc(op || '업체 문의')];
+      const lead = Number(p.bookingLeadHours) || 0;
+      const same = p.sameDayBlocked ? '안 됨' : lead > 0 ? `가능 (입고 ${lead}시간 전 마감)` : '가능';
+      return [partnerLink(p), lotText(lotsOfProducts(p)), same, esc(op || '업체 문의')];
     });
     note = '당일 예약이 가능해도 그 시간대 자리가 차면 비교 화면에 안 나와요. 지난 시간은 고를 수 없어요.';
   } else if (kind === 'handoff') {

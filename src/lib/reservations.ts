@@ -28,6 +28,7 @@ import {
 import { parseInsuranceFromFirestore } from '../utils/insurance';
 import { RESERVATION_CREATED_BY } from '../constants/reservationSource';
 import { acquisitionFieldsForReservation } from '../utils/acquisition';
+import { isInternalDevice } from '../utils/internalDevice';
 import { createReceiptToken } from '../utils/receiptToken';
 import { normalizeCarNumber, carNumberTail } from '../utils/carNumber';
 import { generateBookingNo, normalizeBookingNoInput, BOOKING_NO_RE } from '../utils/bookingNo';
@@ -482,6 +483,8 @@ export async function submitReservation(
   if (heard) payload.heardFrom = heard;
 
   Object.assign(payload, acquisitionFieldsForReservation());
+  // 대표·직원 기기에서 넣은 예약 — 본사 통계·정산에서 뺀다
+  if (isInternalDevice()) payload.internalTest = true;
 
   await setDoc(doc(db, 'reservations', id), payload);
 

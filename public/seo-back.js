@@ -28,15 +28,20 @@
   dock.setAttribute('aria-label', '바로 예약');
   // 가이드·업체 페이지: 본문 첫 버튼과 같은 곳으로 (터미널·업체·유입 src 유지)
   var mainHref = '/';
+  var mainLabel = '주차대행 비교하기';
   try {
     var heroCta = document.querySelector('.hero a.cta:not(.secondary)');
     var h = heroCta && heroCta.getAttribute('href');
     if (h && h.charAt(0) === '/' && h.indexOf('/esim') !== 0) mainHref = h;
+    // 업체 페이지: 「○○ 예약하기」
+    var lbl = heroCta && heroCta.getAttribute('data-dock-label');
+    if (lbl) mainLabel = lbl.slice(0, 24);
   } catch (_) {
     mainHref = '/';
   }
-  dock.innerHTML = '<a class="sub" href="/esim">이심</a><a href="">주차대행 비교하기</a>';
+  dock.innerHTML = '<a class="sub" href="/esim">이심</a><a href=""></a>';
   dock.lastChild.setAttribute('href', mainHref);
+  dock.lastChild.textContent = mainLabel;
   document.body.appendChild(dock);
 })();
 
@@ -101,6 +106,14 @@
 (function () {
   try {
     var params = new URLSearchParams(location.search);
+    // 대표·직원 기기(?internal=1 로 한 번 표시)는 방문으로 세지 않는다 — src/utils/internalDevice.ts 와 같은 키
+    try {
+      if (params.get('internal') === '1') localStorage.setItem('airpick.internal', '1');
+      else if (params.get('internal') === '0') localStorage.removeItem('airpick.internal');
+      if (localStorage.getItem('airpick.internal') === '1') return;
+    } catch (_) {
+      /* 저장이 막혀도 그대로 진행 */
+    }
     var refHost = '';
     try {
       refHost = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : '';

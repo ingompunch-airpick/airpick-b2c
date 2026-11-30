@@ -860,6 +860,8 @@ function buildProfiles(companies: Company[], startYmd: string, asOf: string) {
         };
       }),
       sameDayBlocked: data.sameDayBookingBlocked === true,
+      // B2B 「당일 예약: N시간 전 마감」 (0이면 마감 없음) — 업체 페이지·당일 예약 가이드 표
+      bookingLeadHours: Math.max(0, Math.min(24, Math.floor(Number(data.bookingLeadHours) || 0))),
       pickupLocation: str(data.pickupLocation) || null,
       cancel: {
         freeHours: DEFAULT_CANCEL_CUTOFF_HOURS,

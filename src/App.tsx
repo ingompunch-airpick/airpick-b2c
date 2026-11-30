@@ -64,6 +64,7 @@ import {
 } from './utils/appPath';
 import { captureAcquisitionFromLocation } from './utils/acquisition';
 import { recordB2cShortPathVisit } from './lib/shortPathStats';
+import { syncInternalFlagFromSearch } from './utils/internalDevice';
 import {
   consumeReturnToMenu,
   shouldReturnToMenuOnLaunch,
@@ -458,6 +459,7 @@ export default function App() {
       setPaymentCompleteId(readPaymentIdFromLocation());
       return;
     }
+    syncInternalFlagFromSearch(search);
     if (!isSeoDocumentPath(path)) {
       void recordB2cShortPathVisit(path, search, { allowOrganic: true });
       captureAcquisitionFromLocation(path, search, { allowOrganic: true });

@@ -302,3 +302,8 @@ html.has-dock .app-dock {
 .doc .section .card { padding: 18px 20px; }
 .doc .section > p, .doc .section > div > p { font-size: 15px; line-height: 1.75; }
 .doc .legal-footer { margin-top: 32px; }
+
+/* 업체 페이지 첫 화면 요약 칩 (보관·터미널·당일·취소·후기) */
+.fact-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; padding: 0; }
+.fact-chips li { margin: 0; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--sub); color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.4; }

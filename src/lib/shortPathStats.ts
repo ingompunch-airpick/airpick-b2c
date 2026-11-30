@@ -5,6 +5,7 @@
 import { doc, increment, setDoc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { campaignFromLocation, type AcquisitionCaptureOpts } from '../utils/acquisition';
+import { isInternalDevice } from '../utils/internalDevice';
 
 const SOURCE_RE = /^[a-z0-9_-]{1,40}$/;
 const QUERY_KEY_RE = /^[a-zA-Z0-9가-힣_\- .]{1,80}$/;
@@ -58,6 +59,8 @@ export async function recordB2cShortPathVisit(
   search = '',
   opts?: Pick<AcquisitionCaptureOpts, 'allowOrganic'>
 ): Promise<void> {
+  // 대표·직원 기기는 방문으로 세지 않는다
+  if (isInternalDevice()) return;
   const hit = campaignFromLocation(pathname || '/', search, {
     allowOrganic: opts?.allowOrganic,
   });

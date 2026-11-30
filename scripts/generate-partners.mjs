@@ -82,6 +82,54 @@ function dotDate(ymd) {
 
 const STAY_LABEL = { 2: '1박 2일', 3: '2박 3일', 5: '4박 5일', 7: '6박 7일' };
 
+function uniqueProductValues(p, key) {
+  return [...new Set((Array.isArray(p.products) ? p.products : []).map((x) => x && x[key]).filter(Boolean))];
+}
+
+/** 당일 예약 한 줄 — B2B 「당일 예약: 받음 / N시간 전 마감 / 안 받음」과 같은 값 */
+function sameDayLine(p) {
+  if (p.sameDayBlocked === true) return '당일 예약은 받지 않아요';
+  const lead = Number(p.bookingLeadHours) || 0;
+  if (lead > 0) return `당일도 받아요 · 맡기는 시각 ${lead}시간 전 마감`;
+  if (p.sameDayBlocked === false) return '당일도 받아요';
+  return '';
+}
+
+/**
+ * 「한눈에 보기」 추가 줄 — B2B 등록 값으로만 채운다. 값이 없으면 줄을 만들지 않는다.
+ * (확인 안 된 내용을 「없음」으로 적지 않기)
+ */
+function partnerFactRows(p) {
+  const rows = [];
+  const handoff = uniqueProductValues(p, 'handoffLine');
+  if (handoff.length) rows.push(['맡기는 방식', handoff.join(' · ')]);
+  const operating = uniqueProductValues(p, 'operating');
+  if (operating.length) rows.push(['운영 시간', operating.join(' · ')]);
+  const sameDay = sameDayLine(p);
+  if (sameDay) rows.push(['당일 예약', sameDay]);
+  if (p.night) rows.push(['심야 할증', `${p.night.start}~${p.night.end}에 맡기거나 찾으면 각각 +${won(p.night.price)}`]);
+  if (p.t2Surcharge) rows.push(['2터미널 추가', `+${won(p.t2Surcharge)}`]);
+  const evLots = [...new Set((p.products || []).filter((x) => x && x.ev).map((x) => (x.lot === 'indoor' ? '실내' : '야외')))];
+  if (evLots.length) rows.push(['전기차 충전', `충전 가능 상품 있음 (${evLots.join(' · ')})`]);
+  const c = p.cancel || { freeHours: 24, lateRefundPercent: 50 };
+  rows.push(['취소', `맡기기 ${Number(c.freeHours)}시간 전까지 무료 · 그 뒤 ${Number(c.lateRefundPercent)}% 환불`]);
+  return rows;
+}
+
+/** 첫 화면 요약 칩 — 손님이 가장 먼저 보는 것만 (보관·터미널·당일·취소·후기) */
+function heroFactChips(p, reviewBundle) {
+  const chips = [lotLabel(p) + ' 보관', terminalsLabel(p)];
+  if (p.sameDayBlocked === true) chips.push('당일 예약 안 받음');
+  else if (Number(p.bookingLeadHours) > 0) chips.push(`당일 ${Number(p.bookingLeadHours)}시간 전 마감`);
+  else if (p.sameDayBlocked === false) chips.push('당일 예약 가능');
+  const c = p.cancel || { freeHours: 24 };
+  chips.push(`${Number(c.freeHours)}시간 전까지 무료 취소`);
+  if (reviewBundle && Number(reviewBundle.reviewCount) > 0) {
+    chips.push(`후기 ${Number(reviewBundle.averageRating).toFixed(1)}점 · ${Number(reviewBundle.reviewCount)}건`);
+  }
+  return `<ul class="fact-chips">${chips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`;
+}
+
 /** 요금 예시 표 — 앱과 같은 계산(npm run pricing). 기준일·출발 시각을 같이 적는다 */
 function pricingSectionHtml(p, meta) {
   const ex = Array.isArray(p.examples) ? p.examples : [];
@@ -252,6 +300,25 @@ function partnerFaqs(p, meta, reviewBundle) {
       a: `${insText}${particle(insText, '으로', '로')} 등록돼 있어요. ${
         checked ? '에어픽이 보험 서류를 받아 확인했어요.' : '에어픽 확인은 진행 중이에요.'
       } 보장 내용은 보험 약관이 기준이에요.`,
+    });
+  }
+  const sameDay = sameDayLine(p);
+  if (sameDay) {
+    const lead = Number(p.bookingLeadHours) || 0;
+    faqs.push({
+      q: `${name} 당일 예약도 되나요?`,
+      a:
+        p.sameDayBlocked === true
+          ? `${name}${topic} 당일 예약을 받지 않아요. 출국 전날까지 예약해 주세요.`
+          : lead > 0
+            ? `당일 예약도 받아요. 다만 맡기는 시각 ${lead}시간 전에 마감돼요. 그 시간대 자리가 차면 예약 화면에 나오지 않아요.`
+            : '당일 예약도 받아요. 그 시간대 자리가 차면 예약 화면에 나오지 않아요.',
+    });
+  }
+  if ((p.products || []).some((x) => x && x.ev)) {
+    faqs.push({
+      q: `${name} 전기차 충전이 되나요?`,
+      a: `${name}${topic} 충전 가능으로 등록한 상품이 있어요. 충전 요금과 충전량은 예약 전에 업체에 확인해 주세요.`,
     });
   }
   const c = p.cancel || { freeHours: 24, lateRefundPercent: 50 };
@@ -630,7 +697,7 @@ function renderPartner(p, reviewsByCompany, meta = {}) {
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" />
-    <link rel="stylesheet" href="/seo.css?v=20261129c" />
+    <link rel="stylesheet" href="/seo.css?v=20261201a" />
     <script type="application/ld+json">
 ${JSON.stringify(graph, null, 2)}
     </script>
@@ -647,9 +714,10 @@ ${JSON.stringify(graph, null, 2)}
           요금은 출국·귀국 일정·터미널·실내/야외에 따라 달라져요.
           아래 요금 예시를 보고, <strong>일정을 넣어</strong> 정확한 금액으로 예약해 주세요.
         </p>
+        ${heroFactChips(p, reviewBundle)}
         ${prototypeNote}
-        <a class="cta" href="${esc(bookHref)}">${esc(name)} 예약하기</a>
-        <a class="cta secondary" href="/partners/">다른 입점 업체</a>
+        <a class="cta" href="${esc(bookHref)}" data-dock-label="${esc(name)} 예약하기">${esc(name)} 예약하기</a>
+        <a class="cta secondary" href="/partners/#compare">다른 업체와 비교</a>
       </header>
 
       <section class="section">
@@ -673,7 +741,15 @@ ${JSON.stringify(graph, null, 2)}
                   : esc(p.distanceNote || p.addressNote || '비교 화면·앱에서 확인')
               }</td>
             </tr>
-            <tr>
+${partnerFactRows(p)
+  .map(
+    ([label, value]) => `            <tr>
+              <th scope="row">${esc(label)}</th>
+              <td>${esc(value)}</td>
+            </tr>
+`
+  )
+  .join('')}            <tr>
               <th scope="row">보험</th>
               <td>${
                 p.insuranceExpired
@@ -863,7 +939,7 @@ function renderHub(partners, reviewsByCompany, meta = {}) {
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" />
-    <link rel="stylesheet" href="/seo.css?v=20261129c" />
+    <link rel="stylesheet" href="/seo.css?v=20261201a" />
     <script type="application/ld+json">
 ${JSON.stringify(graph, null, 2)}
     </script>
