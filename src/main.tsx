@@ -26,11 +26,22 @@ rememberPaymentReviewFlag();
 setErrorReportContext({ screen: window.location.pathname || '/' });
 
 if (import.meta.env.PROD) {
-  registerSW({
+  // 새 버전은 손님이 보는 중에 새로고침하지 않고, 화면이 숨겨질 때(다른 앱·탭으로 갈 때) 바꾼다.
+  // 탭을 닫았다 열어도 새 버전이 된다. 지난 버전 조각 파일이 없으면 chunkReload 가 한 번 새로고침한다.
+  let updateReady = false;
+  const applyUpdateWhenHidden = () => {
+    if (updateReady && document.visibilityState === 'hidden') void updateSW(true);
+  };
+  const updateSW = registerSW({
+    onNeedRefresh() {
+      updateReady = true;
+      applyUpdateWhenHidden();
+    },
     onRegisterError() {
       // 사파리·인앱 브라우저는 서비스 워커를 거절한다. 예약 화면에는 영향이 없다.
     },
   });
+  document.addEventListener('visibilitychange', applyUpdateWhenHidden);
 }
 
 async function boot() {
@@ -58,6 +69,8 @@ async function boot() {
       </ErrorBoundary>
     </StrictMode>
   );
+  // 앱이 떴으니 index.html 의 「뜨기 전」 표시를 끈다
+  document.documentElement.classList.remove('boot');
 }
 
 void boot();

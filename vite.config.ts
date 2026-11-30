@@ -118,8 +118,9 @@ export default defineConfig({
     seoDocumentRewrite(),
     hubHtmlRewrite(),
     VitePWA({
-      // 새 SW가 오면 바로 활성화 → 다음 로드부터 최신 셸
-      registerType: 'autoUpdate',
+      // 새 버전이 와도 보던 화면을 바로 새로고침하지 않는다 (들어오자마자 화면이 한 번 더 번쩍이던 원인).
+      // main.tsx 가 화면이 숨겨질 때(다른 앱·탭으로 갈 때) 조용히 바꾼다.
+      registerType: 'prompt',
       // 등록은 main.tsx에서 한다. 자동 스크립트는 실패를 잡기 않아 오류 메일로 올라간다.
       injectRegister: null,
       devOptions: {
