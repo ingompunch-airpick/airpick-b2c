@@ -54,6 +54,13 @@ import {
 } from '../utils/parkingType';
 import { formatPhoneInput, isValidMobilePhone } from '../utils/contact';
 import { isLikelyCarNumber } from '../utils/carNumber';
+import {
+  fillEmptyFromFormElement,
+  invalidBookingFields,
+  invalidFieldsMessage,
+  type BookingFieldKey,
+} from '../utils/bookingFormCheck';
+import { trackBookingStep } from '../lib/bookingFunnel';
 import { saveRecentReservation } from '../utils/recentReservation';
 import { formatTerminalSummary } from '../utils/terminalLabels';
 import { DEFAULT_CANCEL_CUTOFF_HOURS } from '../utils/reservationCancel';
@@ -188,6 +195,25 @@ export default function BookingModal({
   onBrowseOtherCompanies?: () => void;
 }) {
   useBodyScrollLock();
+
+  // 예약 창이 떠 있는 동안 뒤 화면(업체 목록)을 화면 낭독기·AI 에이전트가 읽지 않게 한다.
+  // 안 그러면 글자로 페이지를 읽는 AI는 예약 창이 아니라 뒤의 목록을 읽고 "창이 안 열렸다"고 여긴다.
+  useEffect(() => {
+    trackBookingStep('open', { companyId: company.id });
+    const main = document.querySelector('main');
+    // 예약 창이 본문 안에 그려지는 화면이면 건드리지 않는다 (예약 창까지 막히면 안 됨)
+    if (!main || !shellRef.current || main.contains(shellRef.current)) return;
+    const prevHidden = main.getAttribute('aria-hidden');
+    const prevInert = main.hasAttribute('inert');
+    main.setAttribute('aria-hidden', 'true');
+    main.setAttribute('inert', '');
+    return () => {
+      if (prevHidden === null) main.removeAttribute('aria-hidden');
+      else main.setAttribute('aria-hidden', prevHidden);
+      if (!prevInert) main.removeAttribute('inert');
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [search, setSearch] = useState<BookingSearch>(() => {
     const base = draftFor(company.id)?.search ?? initialSearch;
     return {
@@ -216,6 +242,9 @@ export default function BookingModal({
     return { ...emptyForm(), ...saved };
   });
   const formRef = useRef<HTMLFormElement>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
+  /** 예약하기를 한 번 누른 뒤부터 틀린 칸을 빨갛게 표시한다 */
+  const [showInvalid, setShowInvalid] = useState(false);
   const asMemberRef = useRef(Boolean(readMember()));
   const [memberPreview, setMemberPreview] = useState(() => Boolean(readMember()));
   const [pointBalance, setPointBalance] = useState(0);
@@ -312,16 +341,10 @@ export default function BookingModal({
   /** 입고까지 24시간 미만 — 예약 즉시 무료 취소 기간이 지난 상태 */
   const insideCancelWindow = timeCheck.ok && timeCheck.hoursUntilCheckIn < DEFAULT_CANCEL_CUTOFF_HOURS;
 
-  const canSubmit =
-    timeCheck.ok &&
-    form.userName.trim() &&
-    phoneValid &&
-    form.carModel.trim() &&
-    carNumberValid &&
-    form.departureAirline.trim() &&
-    form.departureFlight.trim() &&
-    form.arrivalAirline.trim() &&
-    form.arrivalFlight.trim();
+  const invalidFields = invalidBookingFields(form);
+  /** 예약하기를 누른 뒤에만 빨간 표시 — 처음 열 때부터 빨가면 겁준다 */
+  const isInvalid = (key: BookingFieldKey) => showInvalid && invalidFields.includes(key);
+  const invalidClass = (key: BookingFieldKey) => (isInvalid(key) ? 'border-rose-400 bg-rose-50/40' : '');
 
   const setTerminal = (terminal: Terminal) => {
     setSearch((prev) => ({
@@ -429,7 +452,10 @@ export default function BookingModal({
         carNumber: form.carNumber,
         carModel: form.carModel,
       })
-    );
+    ).catch((err) => {
+      // 회원 저장 실패는 예약을 막지 않는다 — 어디서 났는지 알 수 있게만 남긴다
+      reportError('error', err, '카카오 회원 저장');
+    });
     setForm((prev) => ({
       ...prev,
       phone: prev.phone.trim() || (isValidMobilePhone(phone) ? phone : prev.phone),
@@ -556,19 +582,36 @@ export default function BookingModal({
     });
   };
 
+  /** 틀린 칸으로 화면을 옮기고 커서를 둔다 (오류 문구가 화면 밖에 떠서 "아무 일도 안 일어난 것처럼" 보이지 않게) */
+  const focusField = (key: BookingFieldKey) => {
+    const el = formRef.current?.querySelector<HTMLElement>(`[name="${key}"]`);
+    if (!el) return;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.focus({ preventScroll: true });
+  };
+
   const openConfirm = (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!timeCheck.ok) {
       setError(timeCheck.message);
       return;
     }
-    if (!canSubmit) {
-      setError('필수 항목을 확인해 주세요.');
+    // 자동 입력으로 화면에만 들어간 값이 있으면 앱 값으로 옮긴다
+    const synced = fillEmptyFromFormElement(form, formRef.current);
+    if (synced !== form) setForm(synced);
+    const bad = invalidBookingFields(synced);
+    if (bad.length) {
+      setShowInvalid(true);
+      setError(invalidFieldsMessage(bad));
+      focusField(bad[0]);
+      trackBookingStep('invalid', { companyId: company.id, fields: bad });
       return;
     }
     persistDraft(true);
     setError('');
+    setShowInvalid(false);
     setConfirming(true);
+    trackBookingStep('confirm', { companyId: company.id });
   };
 
   const backToForm = () => {
@@ -713,6 +756,11 @@ export default function BookingModal({
     if (submittingRef.current) return;
 
     let password = form.reservationPassword.trim();
+    if (!password) {
+      // 자동 입력 도구가 값만 넣고 입력 이벤트를 안 보낸 경우 — 화면에 보이는 값을 쓴다
+      const typed = document.querySelector<HTMLInputElement>('input[name="guest_password"]')?.value ?? '';
+      password = typed.replace(/\D/g, '').slice(0, 4);
+    }
     if (asMember && !/^\d{4}$/.test(password)) {
       password = String(Math.floor(1000 + Math.random() * 9000));
     }
@@ -803,6 +851,7 @@ export default function BookingModal({
         }
       );
       trackAppointmentScheduled();
+      trackBookingStep('done', { companyId: company.id });
       trackPurchaseOnce({
         transactionId: id,
         value: Math.max(0, payable - spend),
@@ -865,6 +914,7 @@ export default function BookingModal({
     } catch (err) {
       console.error(err);
       reportError('error', err, '예약 저장');
+      trackBookingStep('fail', { companyId: company.id });
       const raw = err instanceof Error ? err.message : '';
       setError(
         raw.includes('Missing or insufficient permissions') || raw.includes('permission-denied')
@@ -891,7 +941,7 @@ export default function BookingModal({
     const canFlipOutdoor = companySupportsOutdoor(company) && search.isIndoor;
     const canFlipIndoor = companySupportsIndoor(company) && !search.isIndoor;
     return (
-      <div className={bookingShell} role="dialog" aria-modal="true" aria-label="주차대행 예약">
+      <div ref={shellRef} className={bookingShell} role="dialog" aria-modal="true" aria-label="주차대행 예약">
         <div
           role="dialog"
           aria-modal="true"
@@ -967,7 +1017,7 @@ export default function BookingModal({
 
   if (completedId) {
     return (
-      <div className={bookingShell} role="dialog" aria-modal="true" aria-label="주차대행 예약">
+      <div ref={shellRef} className={bookingShell} role="dialog" aria-modal="true" aria-label="주차대행 예약">
         <div
           role="dialog"
           aria-modal="true"
@@ -1213,7 +1263,7 @@ export default function BookingModal({
             </section>
     );
     return (
-      <div className={bookingShell} role="dialog" aria-modal="true" aria-label="주차대행 예약">
+      <div ref={shellRef} className={bookingShell} role="dialog" aria-modal="true" aria-label="주차대행 예약">
         <div
           role="dialog"
           aria-modal="true"
@@ -1369,9 +1419,11 @@ export default function BookingModal({
                 <span className="mb-1 block text-[14px] font-bold text-muted">비회원 비밀번호 (4자리)</span>
                 <input
                   type="text"
+                  name="guest_password"
                   inputMode="numeric"
                   autoComplete="off"
                   maxLength={4}
+                  aria-required="true"
                   value={form.reservationPassword}
                   onChange={(e) =>
                     setFormField('reservationPassword', e.target.value.replace(/\D/g, '').slice(0, 4))
@@ -1411,7 +1463,11 @@ export default function BookingModal({
             수정
           </button>
 
-          {error ? <p className="mt-2 text-center text-[14px] font-semibold text-rose-500">{error}</p> : null}
+          {error ? (
+            <p role="alert" className="mt-2 text-center text-[14px] font-semibold text-rose-500">
+              {error}
+            </p>
+          ) : null}
         </div>
       </div>
     );
@@ -1592,6 +1648,16 @@ export default function BookingModal({
     </p>
   );
 
+  /** 예약하기 버튼 바로 위 — 늘 보이는 자리에 오류를 띄운다 (폼 맨 아래에 두면 화면 밖이라 못 본다) */
+  // 칸을 고치면 남은 칸만 보이게 (다 고치면 문구가 사라진다)
+  const formError =
+    showInvalid && error.startsWith('입력을 확인해 주세요') ? invalidFieldsMessage(invalidFields) : error;
+  const formErrorNote = formError ? (
+    <p role="alert" className="text-center text-[14px] font-semibold leading-snug text-rose-600">
+      {formError}
+    </p>
+  ) : null;
+
   const submitBar = (compact: boolean) => (
     <div
       className={cn(
@@ -1625,11 +1691,8 @@ export default function BookingModal({
   );
 
   return (
-    <div className={bookingShell} role="dialog" aria-modal="true" aria-label="주차대행 예약">
+    <div ref={shellRef} className={bookingShell} role="dialog" aria-modal="true" aria-label="주차대행 예약">
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="예약"
         // PC: 창 전체가 한 덩어리로 스크롤 — 마우스가 오른쪽 요약 위에 있어도 입력칸이 같이 움직인다
         className="flex h-full min-h-0 w-full max-w-lg flex-col md:max-w-5xl md:flex-row md:items-start md:gap-5 md:overflow-y-auto md:overscroll-contain md:px-5 md:py-4"
       >
@@ -1662,10 +1725,11 @@ export default function BookingModal({
                     name="name"
                     autoComplete="name"
                     aria-required="true"
+                    aria-invalid={isInvalid('name') || undefined}
                     value={form.userName}
                     onChange={(e) => setFormField('userName', e.target.value)}
                     placeholder="홍길동"
-                    className={FIELD_CLASS}
+                    className={cn(FIELD_CLASS, invalidClass('name'))}
                   />
                 </label>
                 <label className="block">
@@ -1676,11 +1740,11 @@ export default function BookingModal({
                     name="tel"
                     autoComplete="tel"
                     aria-required="true"
-                    aria-invalid={form.phone.trim() && !phoneValid ? true : undefined}
+                    aria-invalid={isInvalid('tel') || (form.phone.trim() && !phoneValid) ? true : undefined}
                     value={form.phone}
                     onChange={(e) => setFormField('phone', formatPhoneInput(e.target.value))}
                     placeholder="010-1234-5678"
-                    className={FIELD_CLASS}
+                    className={cn(FIELD_CLASS, invalidClass('tel'))}
                   />
                   {form.phone.trim() && !phoneValid ? (
                     <span className="mt-1 block text-[14px] font-semibold text-rose-500">
@@ -1703,6 +1767,7 @@ export default function BookingModal({
                       required
                       ariaLabel="출국 항공사"
                       name="departure_airline"
+                      invalid={isInvalid('departure_airline')}
                       value={form.departureAirline}
                       referenceDateYmd={search.departureDate}
                       currentTerminal={search.terminal}
@@ -1714,10 +1779,11 @@ export default function BookingModal({
                         name="departure_flight"
                         autoComplete="off"
                         aria-required="true"
+                        aria-invalid={isInvalid('departure_flight') || undefined}
                         value={form.departureFlight}
                         onChange={(e) => setFormField('departureFlight', e.target.value.toUpperCase().replace(/\s+/g, ''))}
                         placeholder="KE701"
-                        className={FIELD_CLASS}
+                        className={cn(FIELD_CLASS, invalidClass('departure_flight'))}
                       />
                       {flightNumberHint(form.departureAirline, form.departureFlight) ? (
                         <span className="mt-1 block text-[13px] font-semibold leading-snug text-amber-800">
@@ -1735,6 +1801,7 @@ export default function BookingModal({
                       required
                       ariaLabel="귀국 항공사"
                       name="return_airline"
+                      invalid={isInvalid('return_airline')}
                       value={form.arrivalAirline}
                       referenceDateYmd={search.arrivalDate}
                       currentTerminal={search.arrivalTerminal ?? search.terminal}
@@ -1746,10 +1813,11 @@ export default function BookingModal({
                         name="return_flight"
                         autoComplete="off"
                         aria-required="true"
+                        aria-invalid={isInvalid('return_flight') || undefined}
                         value={form.arrivalFlight}
                         onChange={(e) => setFormField('arrivalFlight', e.target.value.toUpperCase().replace(/\s+/g, ''))}
                         placeholder="KE702"
-                        className={FIELD_CLASS}
+                        className={cn(FIELD_CLASS, invalidClass('return_flight'))}
                       />
                       {flightNumberHint(form.arrivalAirline, form.arrivalFlight) ? (
                         <span className="mt-1 block text-[13px] font-semibold leading-snug text-amber-800">
@@ -1774,11 +1842,11 @@ export default function BookingModal({
                     name="car_number"
                     autoComplete="off"
                     aria-required="true"
-                    aria-invalid={form.carNumber.trim() && !carNumberValid ? true : undefined}
+                    aria-invalid={isInvalid('car_number') || (form.carNumber.trim() && !carNumberValid) ? true : undefined}
                     value={form.carNumber}
                     onChange={(e) => setFormField('carNumber', e.target.value)}
                     placeholder="12가 3456"
-                    className={FIELD_CLASS}
+                    className={cn(FIELD_CLASS, invalidClass('car_number'))}
                   />
                   {form.carNumber.trim() && !carNumberValid ? (
                     <span className="mt-1 block text-[14px] font-semibold text-rose-500">
@@ -1791,10 +1859,11 @@ export default function BookingModal({
                   <input
                     name="car_model"
                     aria-required="true"
+                    aria-invalid={isInvalid('car_model') || undefined}
                     value={form.carModel}
                     onChange={(e) => setFormField('carModel', e.target.value)}
                     placeholder="예) 그랜저"
-                    className={FIELD_CLASS}
+                    className={cn(FIELD_CLASS, invalidClass('car_model'))}
                   />
                 </label>
                 <button
@@ -1848,13 +1917,10 @@ export default function BookingModal({
                 providerName={companyName}
               />
             </div>
-            {error ? (
-              <p className="text-center text-[14px] font-semibold text-rose-500">{error}</p>
-            ) : null}
           </form>
 
           <div className="shrink-0 bg-white md:hidden">
-            <div className="px-4 pt-2">{cancelNote}</div>
+            <div className="px-4 pt-2">{formErrorNote ?? cancelNote}</div>
             {submitBar(true)}
           </div>
         </div>
@@ -1862,7 +1928,7 @@ export default function BookingModal({
         <aside className="hidden w-[20rem] shrink-0 flex-col md:sticky md:top-0 md:flex lg:w-[22rem]">
           <div className="space-y-3 pt-10 pb-4">
             {summaryCard}
-            {cancelNote}
+            {formErrorNote ?? cancelNote}
             <div className="overflow-hidden rounded-2xl ring-1 ring-[#0f1a2e]/10">
               {submitBar(false)}
             </div>

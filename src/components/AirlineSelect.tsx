@@ -26,6 +26,7 @@ export default function AirlineSelect({
   /** 화면 읽기·AI용 이름 (예: 출국 항공사). 없으면 label */
   ariaLabel,
   name,
+  invalid = false,
 }: {
   label: string;
   value: string;
@@ -35,6 +36,8 @@ export default function AirlineSelect({
   currentTerminal?: Terminal;
   ariaLabel?: string;
   name?: string;
+  /** 예약하기를 눌렀는데 비어 있으면 빨갛게 */
+  invalid?: boolean;
 }) {
   const isCustomValue = !!value && !isKnownAirlineName(value);
   const [otherMode, setOtherMode] = useState(isCustomValue);
@@ -60,6 +63,7 @@ export default function AirlineSelect({
       <select
         aria-label={ariaLabel || label}
         aria-required={required || undefined}
+        aria-invalid={(invalid && !showCustomInput) || undefined}
         name={name}
         value={selectValue}
         onChange={(e) => {
@@ -72,7 +76,7 @@ export default function AirlineSelect({
           setOtherMode(false);
           onChange(next);
         }}
-        className={SELECT_CLASS}
+        className={cn(SELECT_CLASS, invalid && !showCustomInput && 'border-rose-400 bg-rose-50/40')}
       >
         <option value="" disabled>
           항공사 선택
@@ -85,13 +89,18 @@ export default function AirlineSelect({
       </select>
       {showCustomInput && (
         <input
+          // AI·화면 낭독기가 어떤 칸인지 알 수 있게 이름을 붙인다
+          name={name ? `${name}_custom` : undefined}
+          aria-label={`${ariaLabel || label} 직접 입력`}
+          aria-required={required || undefined}
+          aria-invalid={invalid || undefined}
           value={value}
           onChange={(e) => {
             setOtherMode(true);
             onChange(e.target.value);
           }}
           placeholder="항공사명 직접 입력"
-          className={cn(INPUT_CLASS, 'mt-2')}
+          className={cn(INPUT_CLASS, 'mt-2', invalid && 'border-rose-400 bg-rose-50/40')}
         />
       )}
       {terminalHint ? (
