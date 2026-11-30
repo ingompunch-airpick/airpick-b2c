@@ -788,7 +788,7 @@ function PriceList({
 
   return (
     <div className="grid items-stretch gap-3 md:grid-cols-2 lg:grid-cols-3">
-      {items.map(({ company, price, listPrice, soldOut }) => {
+      {items.map(({ company, price, listPrice, soldOut, soldOutNote }) => {
         const badge = productBadge(company.id, lowestId, reviewedId);
         const snapshot = reviews[company.id];
         const rating =
@@ -946,7 +946,14 @@ function PriceList({
 
               <div className="mt-auto border-t border-[#0f1a2e]/8 pt-3">
                 {soldOut ? (
-                  <p className="text-[17px] font-bold text-[#0f1a2e]">마감</p>
+                  <div>
+                    <p className="text-[17px] font-bold text-[#0f1a2e]">마감</p>
+                    {soldOutNote ? (
+                      <p className="mt-0.5 text-[14px] font-semibold text-[#0f1a2e]/70">
+                        {soldOutNote}이라 지금은 예약할 수 없어요
+                      </p>
+                    ) : null}
+                  </div>
                 ) : (
                   <>
                     <div className="mb-3 text-left">

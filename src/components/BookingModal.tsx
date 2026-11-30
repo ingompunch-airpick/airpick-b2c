@@ -801,7 +801,9 @@ export default function BookingModal({
         payload.arrivalDate,
         latestCompany.isOpen !== false,
         latestCompany.blockedDates ?? [],
-        latestCompany.sameDayBookingBlocked === true
+        latestCompany.sameDayBookingBlocked === true,
+        latestCompany.bookingLeadHours ?? 0,
+        payload.departureTime
       );
       if (!localCheck.allowed) {
         setError(bookingPolicyMessage(localCheck, payload.departureDate, payload.arrivalDate));

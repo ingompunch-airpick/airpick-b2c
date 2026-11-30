@@ -184,7 +184,9 @@ export async function ensureAnonymousAuth(): Promise<void> {
 export async function assertBookingAllowed(
   companyId: string,
   departureDate: string,
-  arrivalDate: string
+  arrivalDate: string,
+  /** 입고 시각 HH:mm (한국 시간) — 업체 「입고 N시간 전 마감」 검사용 */
+  departureTime = ''
 ): Promise<void> {
   const windowCheck = checkBookingWindow(departureDate, arrivalDate);
   if (!windowCheck.allowed) {
@@ -199,7 +201,9 @@ export async function assertBookingAllowed(
     arrivalDate,
     policy.isOpen,
     policy.blockedDates,
-    policy.sameDayBookingBlocked
+    policy.sameDayBookingBlocked,
+    policy.bookingLeadHours,
+    departureTime
   );
   if (!check.allowed) {
     throw new Error(bookingPolicyMessage(check, departureDate, arrivalDate));
@@ -384,7 +388,12 @@ export async function submitReservation(
   await ensureAnonymousAuth();
   const timeCheck = checkBookingTimes(search);
   if (!timeCheck.ok) throw new Error(timeCheck.message);
-  await assertBookingAllowed(companyId, search.departureDate, search.arrivalDate);
+  await assertBookingAllowed(
+    companyId,
+    search.departureDate,
+    search.arrivalDate,
+    search.departureTime
+  );
   await assertHourlyCapacityAvailable(
     companyId,
     search.departureDate,

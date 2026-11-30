@@ -16,6 +16,7 @@ export default function CompanyCard({
   layout = 'grid',
   reviewSnapshot,
   soldOut = false,
+  soldOutNote,
   affiliateDiscountWon = 0,
 }: {
   company: Company;
@@ -26,10 +27,13 @@ export default function CompanyCard({
   reviewSnapshot?: CompanyReviewSnapshot;
   /** 검색 일정 기준 만차·마감 — 흐리게 표시, 선택 불가 */
   soldOut?: boolean;
+  /** 입고 N시간 전 마감일 때 한 줄 — 있으면 「만차」 대신 「예약 마감」 + 이 줄 */
+  soldOutNote?: string;
   /** 제휴 링크 손님 할인(원) — 있으면 정상가 취소선 + 할인가 */
   affiliateDiscountWon?: number;
 }) {
   const name = displayCompanyName(company.name);
+  const soldOutLabel = soldOutNote ? '예약 마감' : '만차';
   const thumbSrc = companyThumbnailUrl(
     companyCardPhotoUrl(company, company.supports_indoor !== false),
     128
@@ -69,8 +73,13 @@ export default function CompanyCard({
         </div>
         {soldOut ? (
           <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-2xl bg-white/70">
-            <span className="rounded-lg bg-ink/80 px-2.5 py-1 text-sm font-black tracking-wide text-white shadow-sm">
-              만차
+            <span className="flex flex-col items-center gap-1">
+              <span className="rounded-lg bg-ink/80 px-2.5 py-1 text-sm font-black tracking-wide text-white shadow-sm">
+                {soldOutLabel}
+              </span>
+              {soldOutNote ? (
+                <span className="text-[12px] font-bold text-ink">{soldOutNote}</span>
+              ) : null}
             </span>
           </span>
         ) : null}
@@ -143,8 +152,13 @@ export default function CompanyCard({
 
       {soldOut ? (
         <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-white/70">
-          <span className="rounded-xl bg-ink/85 px-4 py-2 text-lg font-black tracking-wider text-white shadow-md ring-1 ring-white/20">
-            만차
+          <span className="flex flex-col items-center gap-1.5">
+            <span className="rounded-xl bg-ink/85 px-4 py-2 text-lg font-black tracking-wider text-white shadow-md ring-1 ring-white/20">
+              {soldOutLabel}
+            </span>
+            {soldOutNote ? (
+              <span className="text-[13px] font-bold text-ink">{soldOutNote}</span>
+            ) : null}
           </span>
         </span>
       ) : null}

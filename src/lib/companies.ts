@@ -8,6 +8,7 @@ import { parseParkingProducts } from '../utils/parkingProducts';
 import { mergePartnerPricing } from '../utils/pricing';
 import { parseVerificationDocuments } from '../utils/verificationDocuments';
 import { parseVerificationView } from '../utils/verification';
+import { normalizeBookingLeadHours } from '../utils/bookingPolicy';
 import {
   parseCompanyPickupLocation,
   parsePartnerHomepageUsageSteps,
@@ -17,6 +18,8 @@ export interface CompanyBookingPolicy {
   isOpen: boolean;
   blockedDates: string[];
   sameDayBookingBlocked: boolean;
+  /** 입고 N시간 전 마감 (0이면 없음) */
+  bookingLeadHours: number;
   hourlyCapEnabled: boolean;
   maxCarsPerHour: number;
 }
@@ -68,6 +71,7 @@ function normalizeCompany(id: string, data: Record<string, unknown>): Company | 
     cancelCutoffHours:
       typeof data.cancelCutoffHours === 'number' ? data.cancelCutoffHours : undefined,
     sameDayBookingBlocked: data.sameDayBookingBlocked === true,
+    bookingLeadHours: normalizeBookingLeadHours(data.bookingLeadHours),
     hourlyCapEnabled: data.hourlyCapEnabled === true,
     maxCarsPerHour:
       typeof data.maxCarsPerHour === 'number'
@@ -133,6 +137,7 @@ export async function fetchCompanyBookingPolicy(
     isOpen: data.isOpen !== false,
     blockedDates: Array.isArray(data.blockedDates) ? (data.blockedDates as string[]) : [],
     sameDayBookingBlocked: data.sameDayBookingBlocked === true,
+    bookingLeadHours: normalizeBookingLeadHours(data.bookingLeadHours),
     hourlyCapEnabled: data.hourlyCapEnabled === true,
     maxCarsPerHour:
       typeof data.maxCarsPerHour === 'number'

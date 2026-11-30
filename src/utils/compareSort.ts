@@ -1,6 +1,6 @@
 import type { CompanyReviewSnapshot } from '../lib/reviews';
 import type { BookingSearch, Company, Terminal } from '../types';
-import { isCompanySoldOutForSearch } from './bookingPolicy';
+import { checkCompanyForSearch } from './bookingPolicy';
 import { companyMatchesSearch, companyValetFee } from './parkingType';
 import { companyDropFee, findParkingProduct } from './parkingProducts';
 import { calculatePrice, checkIsNightSurcharge, getParkingDayCount, isGayuCompany, applyAffiliateCustomerDiscount } from './pricing';
@@ -38,6 +38,8 @@ export interface PricedCompany {
   price: number;
   /** 검색 일정 기준 예약 마감·만차 — 목록에 남기되 선택 불가 */
   soldOut?: boolean;
+  /** 입고 N시간 전 마감으로 막혔을 때 카드에 보일 한 줄 (예: 입고 2시간 전 마감) */
+  soldOutNote?: string;
 }
 
 function toPricingTerminal(terminal: Terminal): PricingTerminal {
@@ -101,11 +103,17 @@ export function priceCompaniesForSearch(
 ): PricedCompany[] {
   return companies
     .filter((company) => companyMatchesSearch(company, search))
-    .map((company) => ({
-      company,
-      price: calculateComparePrice(company, search, affiliateDiscountWon),
-      soldOut: isCompanySoldOutForSearch(company, search),
-    }));
+    .map((company) => {
+      const check = checkCompanyForSearch(company, search);
+      return {
+        company,
+        price: calculateComparePrice(company, search, affiliateDiscountWon),
+        soldOut: !check.allowed,
+        ...(!check.allowed && check.reason === 'lead'
+          ? { soldOutNote: `입고 ${check.leadHours}시간 전 마감` }
+          : {}),
+      };
+    });
 }
 
 /** 예약 가능 업체 먼저 → 만차는 하단 (그룹 내 기존 정렬 유지) */

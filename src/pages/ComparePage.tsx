@@ -72,13 +72,14 @@ function PartnerList({
         <p className="text-[13px] font-medium text-muted">{subtitle}</p>
       </div>
       <div className="space-y-3">
-        {items.map(({ company, price, soldOut }) => (
+        {items.map(({ company, price, soldOut, soldOutNote }) => (
           <CompanyCard
             key={company.id}
             company={company}
             price={price}
             layout="list"
             soldOut={soldOut === true}
+            soldOutNote={soldOutNote}
             affiliateDiscountWon={affiliateDiscountWon}
             onSelect={() => onSelect(company, price, soldOut === true)}
             reviewSnapshot={reviewSnapshots[company.id]}

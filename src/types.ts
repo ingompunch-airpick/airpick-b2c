@@ -103,6 +103,8 @@ export interface Company {
   cancelCutoffHours?: number;
   /** true면 입고일이 오늘인 예약 차단 (B2B 설정) */
   sameDayBookingBlocked?: boolean;
+  /** 입고 N시간 전 예약 마감 (0~24, 0이면 마감 없음). B2B 「당일 예약」 설정 · 서버도 같은 기준 */
+  bookingLeadHours?: number;
   /** true일 때만 시간당 입고 한도 적용 (B2B 설정, 기본 OFF) */
   hourlyCapEnabled?: boolean;
   /** 시간당 최대 대수 1–999. hourlyCapEnabled일 때만 */
