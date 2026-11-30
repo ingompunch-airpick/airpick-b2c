@@ -613,7 +613,6 @@ export default function BookingModal({
           const message = payErr instanceof Error ? payErr.message : '결제에 실패했습니다.';
           if (/다시 예약|마감|취소된/.test(message)) onlineReservationRef.current = null;
           setError(message);
-          window.alert(message);
         } finally {
           setPaying(false);
         }
@@ -651,7 +650,6 @@ export default function BookingModal({
     } catch (err) {
       console.error('[portone]', err);
       const message = err instanceof Error ? err.message : '결제에 실패했습니다.';
-      window.alert(message);
       setError(message);
     } finally {
       setPaying(false);
@@ -850,7 +848,6 @@ export default function BookingModal({
           const message = payErr instanceof Error ? payErr.message : '결제에 실패했습니다.';
           if (/다시 예약|마감|취소된/.test(message)) onlineReservationRef.current = null;
           setError(message);
-          window.alert(message);
         } finally {
           setPaying(false);
         }

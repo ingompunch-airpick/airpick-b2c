@@ -55,6 +55,12 @@ export default function SiteFooter({ tone = 'default' }: { tone?: 'default' | 'p
         >
           고객문의
         </a>
+        <span className="font-medium text-muted-light" aria-hidden>
+          |
+        </span>
+        <a href="/ai-booking/" className="text-brand underline-offset-2 hover:underline">
+          AI 에이전트 예약 안내
+        </a>
       </nav>
 
       <p className="mt-1 text-[12px] font-medium text-muted">

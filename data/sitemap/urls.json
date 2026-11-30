@@ -57,6 +57,12 @@
       "note": "AI·보도용 사실 확인"
     },
     {
+      "path": "/ai-booking/",
+      "changefreq": "monthly",
+      "priority": 0.6,
+      "note": "AI 에이전트 예약 안내"
+    },
+    {
       "path": "/about/",
       "changefreq": "monthly",
       "priority": 0.7,
