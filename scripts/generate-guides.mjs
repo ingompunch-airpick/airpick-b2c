@@ -486,7 +486,8 @@ function dataBlockHtml(page, priceData) {
       const diff = official - partner;
       return diff > 0 ? `<strong>${won(partner)}</strong><br /><span class="muted">${won(diff)} 저렴</span>` : won(partner);
     };
-    rows = [2, 3, 5, 7].map((days) => {
+    // 2일은 공식이 더 싼 칸이 있어 뺀다(대표 결정 12-01, 업체 홈과 같은 기준)
+    rows = [3, 5, 7].map((days) => {
       const offOut = officialValet(days, '야외');
       const offIn = officialValet(days, '실내');
       return [
@@ -498,7 +499,7 @@ function dataBlockHtml(page, priceData) {
       ];
     });
     note =
-      `공식은 주차대행 서비스요금 ${won(AIRPORT_OFFICIAL.valetFee)}(일반차량)에 실외는 장기주차장, 실내는 단기주차장 하루 최대 요금(${won(AIRPORT_OFFICIAL.longDaily)} · ${won(AIRPORT_OFFICIAL.shortDaily)})을 날짜 수만큼 더했어요(2일이면 이틀치). ` +
+      `공식은 주차대행 서비스요금 ${won(AIRPORT_OFFICIAL.valetFee)}(일반차량)에 실외는 장기주차장, 실내는 단기주차장 하루 최대 요금(${won(AIRPORT_OFFICIAL.longDaily)} · ${won(AIRPORT_OFFICIAL.shortDaily)})을 날짜 수만큼 더했어요(3일이면 3일치). ` +
       `입점 업체 금액은 1터미널에서 가장 낮은 곳 기준이고, 야간 할증은 빠져 있어요. 공항 요금은 ${dotDateLabel(AIRPORT_OFFICIAL.asOf)} 확인.`;
   }
   else if (kind === 'terminal') {
