@@ -75,7 +75,7 @@ import { calculatePrice, applyAffiliateCustomerDiscount } from './utils/pricing'
 import { isAirpickPartner } from './utils/compareSort';
 import { useAffiliateOffer } from './context/AffiliateContext';
 import { prefetchAppTab } from './utils/prefetchTabs';
-import { setErrorReportContext } from './lib/errorReport';
+import { reportError, setErrorReportContext } from './lib/errorReport';
 import { hasPayTestFlag } from './lib/paymentMode';
 import { lazyWithReload } from './lib/chunkReload';
 
@@ -343,7 +343,10 @@ export default function App() {
             memberFromKakaoProfile(profile, existing, {
               phone: isValidMobilePhone(phone) ? phone : '',
             })
-          );
+          ).catch((err) => {
+            // 회원 저장 실패는 로그인·예약을 막지 않는다 — 어디서 났는지만 남긴다
+            reportError('error', err, '카카오 회원 저장(로그인 복귀)');
+          });
           setShowBrandIntro(false);
         } else if (redirectPending) {
           saveKakaoLoginError(

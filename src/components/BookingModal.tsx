@@ -878,14 +878,20 @@ export default function BookingModal({
             ? { ...remembered, phone: form.phone.trim() }
             : remembered;
         if (next?.uid) {
+          // 회원 정보 저장과 광고 수신 동의는 따로 시도한다 — 앞이 실패해도 동의는 남긴다.
+          // 둘 다 예약 접수를 막지 않고, 실패하면 오류 보고로만 남긴다.
           try {
             await saveKakaoMember(next);
-            if (marketingTouched) {
+          } catch (err) {
+            reportError('error', err, '카카오 회원 저장(예약 후)');
+          }
+          if (marketingTouched) {
+            try {
               const result = await setMarketingConsent(marketingOptIn, 'booking');
               resultLine = formatMarketingResultLine(result.agree, result.at);
+            } catch (err) {
+              reportError('error', err, '광고 수신 동의 저장(예약 후)');
             }
-          } catch {
-            /* 회원·동의 저장 실패는 예약 접수를 막지 않는다 */
           }
         }
       } else if (marketingTouched && marketingOptIn) {

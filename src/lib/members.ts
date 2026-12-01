@@ -206,7 +206,9 @@ export async function saveKakaoMember(session: MemberSession): Promise<void> {
       carModel: (next.carModel ?? '').slice(0, 40),
       carNumber: next.carNumber,
       provider: 'kakao',
-      reservationIds: next.reservationIds,
+      // 서버 예약 목록은 Functions만 바꾼다(rules: 수정 시 그대로, 가입 시 빈 목록).
+      // 수정 때는 아예 보내지 않아 merge로 서버 값이 유지된다. 이 브라우저에만 있는 번호는 위 saveMember 캐시에만 합친다.
+      ...(serverExists ? {} : { reservationIds: [] }),
       ...(serverExists ? {} : { marketingOptIn: false }),
       ...(next.signupCouponUsed ? { signupCouponUsed: true } : {}),
       createdAt,
