@@ -390,7 +390,8 @@ function pricingJsonLd(opts: { asOf: string; startYmd: string; companies: Compan
 
 /** 같은 기간(맡긴 시각~찾는 시각)을 공식 장기주차장에 세웠을 때 — 24시간마다 하루 최대 요금 */
 function officialLongTermTotal(days: number): number {
-  return Math.max(0, days - 1) * OFFICIAL_LONG_TERM_DAILY_MAX;
+  // 공항 요금은 날짜가 바뀌면 다음 날 요금이 새로 붙는다 — 날짜 수(입·출차일 포함)만큼
+  return Math.max(1, days) * OFFICIAL_LONG_TERM_DAILY_MAX;
 }
 
 /** 업체별로 그 기간에 가장 싼 조합 (터미널·실내/야외) */
@@ -438,7 +439,7 @@ function longStaySectionHtml(companies: Company[], longCells: Cell[], startYmd: 
             </tbody>
           </table>
         </div>
-        <p class="note">장기주차장 금액은 소형차 하루 최대 ${won(OFFICIAL_LONG_TERM_DAILY_MAX)}을 같은 기간(24시간마다)으로 곱한 값이에요(<a href="${OFFICIAL_RATE_URL}" rel="noopener">인천공항 주차요금 안내</a>, ${esc(formatDisplayYmd(OFFICIAL_RATE_CHECKED))} 확인). 직접 세우고 셔틀로 터미널까지 가는 방식이라 주차대행과 서비스가 달라요. 자세한 비교는 <a href="/guides/month-long-parking/">한 달 장기주차 가이드</a>에 있어요.</p>
+        <p class="note">장기주차장 금액은 소형차 하루 최대 ${won(OFFICIAL_LONG_TERM_DAILY_MAX)}을 날짜 수(입·출차일 포함)만큼 곱한 값이에요(<a href="${OFFICIAL_RATE_URL}" rel="noopener">인천공항 주차요금 안내</a>, ${esc(formatDisplayYmd(OFFICIAL_RATE_CHECKED))} 확인). 직접 세우고 셔틀로 터미널까지 가는 방식이라 주차대행과 서비스가 달라요. 자세한 비교는 <a href="/guides/month-long-parking/">한 달 장기주차 가이드</a>에 있어요.</p>
       </section>`;
 }
 

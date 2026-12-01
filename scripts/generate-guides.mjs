@@ -215,7 +215,7 @@ ${rows.join('\n')}
 
 /* ── 업체 데이터 자동 문장·표 ─────────────────────────────────
    pages.json 문자열의 {{토큰|없을 때 문장}} 을 매 빌드 B2B 값으로 바꾼다.
-   dataBlock: 'night' | 'ev' | 'sameday' | 'handoff' | 'insurance' | 'indoor' | 'compare' — 업체별 표(매시간 갱신). */
+   dataBlock: 'night' | 'ev' | 'sameday' | 'handoff' | 'insurance' | 'indoor' | 'compare' | 'official' | 'terminal' — 업체별 표(매시간 갱신). */
 function joinNames(list) {
   return list.map((p) => p.name).join('·');
 }
@@ -304,7 +304,34 @@ function buildTokens(priceData) {
   t.indoorClause = indoor.length
     ? `${joinNames(indoor)} ${indoor.length}곳이에요`
     : '지금은 없어요';
+  // 입점 업체 최저 요금 (1터미널, 맡긴 시각에 찾는 기준) — {{minOutdoor5|…}} 처럼 쓴다
+  for (const days of [2, 3, 5, 7]) {
+    for (const [lot, key] of [['야외', 'Outdoor'], ['실내', 'Indoor']]) {
+      const v = lowestExample(ps, lot, days);
+      if (v) t[`min${key}${days}`] = manWon(v);
+    }
+  }
   return t;
+}
+
+/** 입점 업체 중 가장 낮은 예시 요금 (1터미널) */
+function lowestExample(ps, parking, days) {
+  const vals = ps.map((p) => exampleTotal(p, 'T1', parking, days)).filter(Boolean);
+  return vals.length ? Math.min(...vals) : null;
+}
+
+/* 인천공항 공식 요금 (인천공항 주차요금·주차대행 안내, 주차장 이용 약관 별표1) — 바뀌면 asOf와 같이 고친다 */
+const AIRPORT_OFFICIAL = {
+  asOf: '2026-12-01',
+  valetFee: 20000,
+  longDaily: 9000,
+  shortDaily: 24000,
+};
+
+/** 공식 주차대행: 대행료 + 하루 최대 × 날짜 수 (공항 요금은 날짜가 바뀌면 다음 날 요금이 새로 붙는다 — 2일이면 이틀치) */
+function officialValet(days, lot) {
+  const d = Math.max(1, days);
+  return AIRPORT_OFFICIAL.valetFee + d * (lot === '실내' ? AIRPORT_OFFICIAL.shortDaily : AIRPORT_OFFICIAL.longDaily);
 }
 
 const TOKEN_RE = /\{\{(\w+)(?:\|([^}]*))?\}\}/g;
@@ -328,6 +355,8 @@ const DATA_BLOCK_TITLES = {
   insurance: '업체별 보험 (업체 등록 내용)',
   indoor: '실내 보관 업체와 요금',
   compare: '에어픽 입점 업체 한눈에',
+  official: '공항 공식 주차대행 vs 에어픽 입점 업체',
+  terminal: '업체별 2터미널 추가요금',
 };
 
 /** 업체 예시 요금(examples)에서 터미널·보관·일수 금액 */
@@ -450,11 +479,40 @@ function dataBlockHtml(page, priceData) {
     });
     note = '순위가 아니라 업체가 등록한 내용을 나란히 놓은 표예요. 내 날짜·터미널 금액은 비교 화면에서 보세요.';
   }
+  else if (kind === 'official') {
+    headers = ['일정', '공식 · 실외', '입점 업체 · 야외', '공식 · 실내', '입점 업체 · 실내'];
+    const cell = (partner, official) => {
+      if (!partner) return '—';
+      const diff = official - partner;
+      return diff > 0 ? `<strong>${won(partner)}</strong><br /><span class="muted">${won(diff)} 저렴</span>` : won(partner);
+    };
+    rows = [2, 3, 5, 7].map((days) => {
+      const offOut = officialValet(days, '야외');
+      const offIn = officialValet(days, '실내');
+      return [
+        `${days}일`,
+        won(offOut),
+        cell(lowestExample(ps, '야외', days), offOut),
+        won(offIn),
+        cell(lowestExample(ps, '실내', days), offIn),
+      ];
+    });
+    note =
+      `공식은 주차대행 서비스요금 ${won(AIRPORT_OFFICIAL.valetFee)}(일반차량)에 실외는 장기주차장, 실내는 단기주차장 하루 최대 요금(${won(AIRPORT_OFFICIAL.longDaily)} · ${won(AIRPORT_OFFICIAL.shortDaily)})을 날짜 수만큼 더했어요(2일이면 이틀치). ` +
+      `입점 업체 금액은 1터미널에서 가장 낮은 곳 기준이고, 야간 할증은 빠져 있어요. 공항 요금은 ${dotDateLabel(AIRPORT_OFFICIAL.asOf)} 확인.`;
+  }
+  else if (kind === 'terminal') {
+    headers = ['업체', '보관', '2터미널 추가요금'];
+    rows = [...ps]
+      .sort((a, b) => (Number(a.t2Surcharge) || 0) - (Number(b.t2Surcharge) || 0) || a.name.localeCompare(b.name, 'ko'))
+      .map((p) => [partnerLink(p), lotText(lotsOfProducts(p)), Number(p.t2Surcharge) > 0 ? `+${won(p.t2Surcharge)}` : '없음']);
+    note = '에어픽 비교 화면의 금액에는 업체 기준에 맞춰 2터미널 추가요금이 이미 들어가 있어요. 출국과 귀국 중 한쪽만 2터미널일 때 추가요금을 받는지는 업체마다 달라서, 예약 화면 금액과 업체 안내를 함께 확인하세요.';
+  }
   const asOf = formatUpdated(priceData.asOf);
   return `      <section class="section data-block" aria-label="${esc(title)}">
         <h2>${esc(title)}</h2>
         <div class="card table-scroll">
-          <table${kind === 'insurance' ? ' style="min-width:680px"' : ''}>
+          <table${kind === 'insurance' || kind === 'official' ? ' style="min-width:680px"' : ''}>
             <caption>${asOf ? `${asOf} 기준 · ` : ''}업체가 에어픽에 등록한 내용 · 매시간 갱신</caption>
             <thead><tr>${headers.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead>
             <tbody>
