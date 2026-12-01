@@ -134,10 +134,14 @@ export default function ReceiptPage({ reservationId }: { reservationId: string }
           <p className="font-bold text-neutral-800">주차대행서비스 표준약관 (요약)</p>
           <ul className="mt-2 list-disc space-y-1 pl-4">
             <li>서비스 제공은 차량 인도 시점에 종료됩니다.</li>
-            <li>당사 귀책 사고는 보험·약관에 따라 보상합니다.</li>
+            <li>차량 사고 보상은 서비스를 제공한 업체({receipt.companyName})가 업체 보험·약관에 따라 합니다.</li>
             <li>차량 내 귀중품 분실·미세 흠집 등은 약관에 따릅니다.</li>
           </ul>
-          <p className="mt-3 text-neutral-500">
+          <p className="mt-3 font-semibold text-neutral-800">
+            서비스 제공: {receipt.companyName} · 에어픽은 예약을 중개하는 통신판매중개자이며 주차대행 계약의 당사자가
+            아닙니다.
+          </p>
+          <p className="mt-1 text-neutral-500">
             본 접수증은 예약 접수 확인용이며, 현장 요금·조건은 업체 안내를 따릅니다.
           </p>
         </div>

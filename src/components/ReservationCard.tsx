@@ -672,6 +672,18 @@ export default function ReservationCard({
                     로 결항 문자를 보내 주세요. 전액 환불해 드려요.
                   </p>
                 ) : null}
+                <p className="mt-1.5 text-[13px] font-medium leading-relaxed text-ink">
+                  업체가 취소하고 다른 곳에서 다시 결제하라고 했나요? 취소하기 전에{' '}
+                  <a
+                    href={COMPANY_LEGAL.kakaoChatUrl}
+                    target="_blank"
+                    rel="noopener"
+                    className="font-bold underline underline-offset-2"
+                  >
+                    카카오 채널
+                  </a>
+                  로 먼저 알려 주세요.
+                </p>
                 <p className="mt-1.5 text-[13px] font-medium leading-relaxed text-muted">
                   취소 후에는 되돌릴 수 없습니다. 예약 비밀번호 4자리를 입력해 주세요.
                 </p>

@@ -460,6 +460,9 @@ export default function HomePage({
         ) : (
           <>
             <ChoiceLabel>{`이용 가능 업체 ${priced.length}곳`}</ChoiceLabel>
+            <p className="-mt-1 mb-3 text-[13px] font-medium leading-snug text-[#0f1a2e]/60">
+              에어픽은 예약을 중개하며, 주차대행은 각 입점업체가 직접 제공하고 책임집니다.
+            </p>
             {priced.length > 1 ? (
               <div className="mb-3 flex gap-2">
                 {(

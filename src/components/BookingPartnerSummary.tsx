@@ -51,6 +51,8 @@ export default function BookingPartnerSummary({
   const coverageLimitText = displayCoverageLimitText(company);
   const insuranceLine = [insuranceSummary, coverageLimitText].filter(Boolean).join(' · ');
   const businessUrl = company.verificationDocuments?.businessRegistrationUrl?.trim();
+  /** 통신판매 신원정보 (상호·대표·사업자등록번호·신고번호·사업장·이메일) */
+  const biz = company.businessRegistration;
   const contractUrl = company.verificationDocuments?.parkingContractUrl?.trim();
   const certificateUrl = insurance?.certificateUrl?.trim();
   const tel = buildTelHref(company.phone);
@@ -116,12 +118,36 @@ export default function BookingPartnerSummary({
           <dl className="space-y-1.5 text-[14px]">
             <div className="flex justify-between gap-3">
               <dt className="font-semibold text-muted">상호</dt>
-              <dd className="font-bold text-ink text-right">{name}</dd>
+              <dd className="font-bold text-ink text-right">{biz?.name || name}</dd>
             </div>
-            {company.representative ? (
+            {biz?.representative || company.representative ? (
               <div className="flex justify-between gap-3">
                 <dt className="font-semibold text-muted">대표</dt>
-                <dd className="font-bold text-ink text-right">{company.representative}</dd>
+                <dd className="font-bold text-ink text-right">{biz?.representative || company.representative}</dd>
+              </div>
+            ) : null}
+            {biz?.number ? (
+              <div className="flex justify-between gap-3">
+                <dt className="shrink-0 font-semibold text-muted">사업자등록번호</dt>
+                <dd className="font-bold text-ink text-right tabular-nums">{biz.number}</dd>
+              </div>
+            ) : null}
+            {biz?.mailOrderNumber ? (
+              <div className="flex justify-between gap-3">
+                <dt className="shrink-0 font-semibold text-muted">통신판매업 신고</dt>
+                <dd className="font-bold text-ink text-right">{biz.mailOrderNumber}</dd>
+              </div>
+            ) : null}
+            {biz?.address ? (
+              <div className="flex justify-between gap-3">
+                <dt className="shrink-0 font-semibold text-muted">사업장</dt>
+                <dd className="font-bold text-ink text-right">{biz.address}</dd>
+              </div>
+            ) : null}
+            {biz?.email ? (
+              <div className="flex justify-between gap-3">
+                <dt className="shrink-0 font-semibold text-muted">이메일</dt>
+                <dd className="font-bold text-ink text-right break-all">{biz.email}</dd>
               </div>
             ) : null}
             {company.phone ? (

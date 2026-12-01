@@ -73,6 +73,15 @@ export interface Company {
   terminals: string[];
   phone?: string;
   representative?: string;
+  /** 통신판매 신원정보 — 예약 전 「업체 정보 보기」에 표시 (B2B 본사가 입력·서류함이 채움) */
+  businessRegistration?: {
+    name?: string;
+    number?: string;
+    representative?: string;
+    address?: string;
+    email?: string;
+    mailOrderNumber?: string;
+  };
   isOpen?: boolean;
   blockedDates?: string[];
   outdoorBasePrice?: number;

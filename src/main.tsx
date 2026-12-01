@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import './firebase';
 import './index.css';
@@ -44,6 +44,17 @@ if (import.meta.env.PROD) {
   document.addEventListener('visibilitychange', applyUpdateWhenHidden);
 }
 
+/**
+ * 첫 화면이 실제로 그려진 뒤(커밋 후)에 index.html 의 「뜨기 전」 표시(boot)를 끈다.
+ * render() 바로 뒤에 끄면 React가 화면을 바꾸기 전이라 SEO 본문(업체 비교 상자)이 잠깐 보인다.
+ */
+function BootDone() {
+  useEffect(() => {
+    document.documentElement.classList.remove('boot');
+  }, []);
+  return null;
+}
+
 async function boot() {
   if (await recoverStolenSeoDocument()) return;
 
@@ -54,6 +65,7 @@ async function boot() {
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
+      <BootDone />
       <ErrorBoundary>
         {isAdminReviews ? (
           <AdminReviewsPage />
@@ -69,8 +81,6 @@ async function boot() {
       </ErrorBoundary>
     </StrictMode>
   );
-  // 앱이 떴으니 index.html 의 「뜨기 전」 표시를 끈다
-  document.documentElement.classList.remove('boot');
 }
 
 void boot();

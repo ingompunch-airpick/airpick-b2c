@@ -66,6 +66,21 @@ function normalizeCompany(id: string, data: Record<string, unknown>): Company | 
       return s || undefined;
     })(),
     representative: data.representative ? String(data.representative) : undefined,
+    businessRegistration: (() => {
+      const r = data.businessRegistration;
+      if (!r || typeof r !== 'object') return undefined;
+      const rec = r as Record<string, unknown>;
+      const pick = (k: string) => (typeof rec[k] === 'string' && String(rec[k]).trim() ? String(rec[k]).trim() : undefined);
+      const out = {
+        name: pick('name'),
+        number: pick('number'),
+        representative: pick('representative'),
+        address: pick('address'),
+        email: pick('email'),
+        mailOrderNumber: pick('mailOrderNumber'),
+      };
+      return Object.values(out).some(Boolean) ? out : undefined;
+    })(),
     isOpen: data.isOpen !== false,
     blockedDates: Array.isArray(data.blockedDates) ? (data.blockedDates as string[]) : [],
     cancelCutoffHours:

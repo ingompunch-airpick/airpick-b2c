@@ -1,3 +1,4 @@
+import IntermediaryNotice from './IntermediaryNotice';
 import {
   Calendar,
   Car,
@@ -95,6 +96,7 @@ import {
 } from '../lib/socialAuth';
 import { portoneCustomerEmail, requestPortoneCardPayment } from '../lib/portonePayment';
 import { PRICE_INCLUSION } from '../constants/marketing';
+import { COMPANY_LEGAL } from '../constants/companyLegal';
 import {
   isLivePaymentFlow,
   isPaymentStepVisible,
@@ -1052,7 +1054,7 @@ export default function BookingModal({
               </dd>
             </div>
             <div className="flex items-center justify-between gap-4">
-              <dt className="text-[14px] font-semibold text-muted">업체명</dt>
+              <dt className="text-[14px] font-semibold text-muted">서비스 제공</dt>
               <dd className="text-sm font-bold text-ink text-right">
                 {displayCompanyName(company.name)}
               </dd>
@@ -1096,6 +1098,21 @@ export default function BookingModal({
               </dd>
             </div>
           </dl>
+          <IntermediaryNotice providerName={displayCompanyName(company.name)} className="mt-3 text-left" />
+          {/* 손님 신고 창구 — 예약 가로채기·추가요금 요구를 손님이 알려 주도록 (작은 한 줄) */}
+          <p className="mt-2 text-left text-[13px] font-medium leading-relaxed text-muted">
+            업체가 예약 취소를 권하며 다른 곳(업체 홈페이지·전화·현장)에서 다시 결제하라고 하거나, 예약 화면에 없는
+            추가요금을 요구하면{' '}
+            <a
+              href={COMPANY_LEGAL.kakaoChatUrl}
+              target="_blank"
+              rel="noopener"
+              className="font-bold text-ink underline underline-offset-2"
+            >
+              에어픽 카카오톡
+            </a>
+            으로 알려 주세요.
+          </p>
 
           <div className="mt-4 rounded-2xl bg-brand/5 p-4 text-left ring-1 ring-brand/15">
             <p className="text-sm font-bold text-ink">조회 방법</p>
@@ -1344,6 +1361,7 @@ export default function BookingModal({
               className="pt-1 text-right"
             />
           </dl>
+          <IntermediaryNotice providerName={displayCompanyName(company.name)} className="mt-3" />
           {memberPreview && pointSpendCap >= POINT_STEP_WON ? (
             <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-[#f4f5f7] px-4 py-3">
               <div>
@@ -1907,6 +1925,8 @@ export default function BookingModal({
                 ) : null}
               </div>
             </section>
+
+            <IntermediaryNotice providerName={companyName} />
 
             <div className="rounded-2xl bg-white ring-1 ring-[#0f1a2e]/8">
               <BookingConsent
