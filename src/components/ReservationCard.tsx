@@ -249,6 +249,26 @@ function PhotoStrip({
   );
 }
 
+/** 업체가 현장에서 받은 결제 — 손님에게는 우리말로 (예전엔 card·cash 가 그대로 보였음) */
+function onSitePaymentLabel(method?: string | null): string {
+  switch (method) {
+    case 'card':
+      return '현장 카드 결제 완료';
+    case 'account':
+      return '계좌이체 완료';
+    case 'cash':
+      return '현장 현금 결제 완료';
+    case 'points':
+      return '포인트 결제 완료';
+    case 'paid':
+    case 'prepaid':
+    case 'online':
+      return '결제 완료';
+    default:
+      return '현장 결제';
+  }
+}
+
 export default function ReservationCard({
   reservation,
   company,
@@ -338,9 +358,7 @@ export default function ReservationCard({
       ? '결제 완료'
       : reservation.paymentStatus === 'awaiting'
         ? '결제 대기'
-        : !reservation.paymentMethod || reservation.paymentMethod === 'unpaid'
-          ? '현장 결제'
-          : reservation.paymentMethod;
+        : onSitePaymentLabel(reservation.paymentMethod);
   const freeCancelLine = formatFreeCancelUntilLine(reservation);
   // 결제한 예약: 지금 취소하면 얼마 환불되는지 (환불 규정 계산)
   const paidRefund = (() => {
