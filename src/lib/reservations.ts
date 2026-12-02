@@ -1,4 +1,5 @@
 import { signInAnonymously } from 'firebase/auth';
+import { deviceClass } from '../utils/deviceClass';
 import {
   collection,
   doc,
@@ -508,6 +509,8 @@ export async function submitReservation(
 
   const heard = (heardFrom || '').trim().slice(0, 80);
   if (heard) payload.heardFrom = heard;
+  // 예약한 기기 — 본사 유입 화면 PC·모바일 나눠 보기
+  payload.acquisitionDevice = deviceClass();
 
   Object.assign(payload, acquisitionFieldsForReservation());
   // 대표·직원 기기에서 넣은 예약 — 본사 통계·정산에서 뺀다

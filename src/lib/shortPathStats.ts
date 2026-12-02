@@ -3,6 +3,7 @@
  * 예약 acquisitionSource 와 같은 키. 본사 유입 탭에서 읽음.
  */
 import { doc, increment, setDoc, updateDoc } from 'firebase/firestore';
+import { deviceClass } from '../utils/deviceClass';
 import { db } from '../firebase';
 import { campaignFromLocation, type AcquisitionCaptureOpts } from '../utils/acquisition';
 import { isInternalDevice } from '../utils/internalDevice';
@@ -87,6 +88,8 @@ export async function recordB2cShortPathVisit(
     if (countVisit) {
       await setDoc(ref, { pageViews: increment(1), updatedAt }, { merge: true });
       await updateDoc(ref, { [`sources.${source}`]: increment(1) });
+      // 기기(PC·모바일)는 따로 — 규칙 배포 전이라 막혀도 경로 숫자에는 영향 없게
+      await updateDoc(ref, { [`devices.${deviceClass()}`]: increment(1) }).catch(() => {});
     } else {
       await setDoc(ref, { updatedAt }, { merge: true });
     }
