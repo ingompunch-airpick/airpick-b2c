@@ -2,7 +2,7 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
 
 /** 한 번에 쓰는 단위. 서버 POINT_STEP_WON 과 같아야 한다. */
-export const POINT_STEP_WON = 5000;
+export const POINT_STEP_WON = 1000;
 
 export function maxPointSpend(balance: number, payableBeforePoints: number): number {
   const cappedBalance = Math.floor(Math.max(0, balance) / POINT_STEP_WON) * POINT_STEP_WON;

@@ -794,7 +794,7 @@ export default function MyPage({
                 </p>
                 <p className="mt-0.5 text-[12px] font-medium leading-snug text-white/55">
                   {pointBalance >= POINT_STEP_WON
-                    ? '다음 예약에서 5,000원 단위로 사용'
+                    ? '다음 예약에서 1,000P 단위로 사용'
                     : '출고 완료 1,000P · 후기 1,000P'}
                 </p>
               </div>
@@ -1129,7 +1129,7 @@ export default function MyPage({
             <ul className="space-y-1.5 text-[14px] font-medium leading-relaxed text-[#0f1a2e]">
               <li>· 탈퇴하면 회원 정보와 알림 설정이 지워지고 되돌릴 수 없어요.</li>
               {pointBalance > 0 ? (
-                <li>· 남은 포인트 {pointBalance.toLocaleString()}원이 사라져요.</li>
+                <li>· 남은 포인트 {pointBalance.toLocaleString()}P가 사라져요.</li>
               ) : null}
               <li>· 진행 중인 예약이 있으면 예약이 끝난 뒤 탈퇴할 수 있어요.</li>
               <li>· 지난 예약·결제 기록은 개인정보처리방침에 적힌 기간 동안 보관돼요.</li>

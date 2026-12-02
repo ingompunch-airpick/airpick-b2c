@@ -1373,7 +1373,7 @@ export default function BookingModal({
               <div>
                 <p className="text-[14px] font-semibold text-[#0f1a2e]">포인트</p>
                 <p className="text-[14px] font-medium text-[#0f1a2e]/55">
-                  보유 {pointBalance.toLocaleString()}원 · 5,000원 단위
+                  보유 {pointBalance.toLocaleString()}원 · 1,000원 단위
                 </p>
               </div>
               <div className="flex items-center gap-1.5">

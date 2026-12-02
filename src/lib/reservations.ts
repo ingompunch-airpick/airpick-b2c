@@ -27,6 +27,7 @@ import {
 } from '../utils/reservationPhotos';
 import { parseInsuranceFromFirestore } from '../utils/insurance';
 import { RESERVATION_CREATED_BY } from '../constants/reservationSource';
+import { POINT_STEP_WON } from './points';
 import { acquisitionFieldsForReservation } from '../utils/acquisition';
 import { isInternalDevice } from '../utils/internalDevice';
 import { createReceiptToken } from '../utils/receiptToken';
@@ -444,7 +445,7 @@ export async function submitReservation(
     ...(pricingMeta?.signupCouponWon && pricingMeta.signupCouponWon > 0
       ? { signupCouponWon: Math.round(pricingMeta.signupCouponWon) }
       : {}),
-    ...(pointSpendWon && pointSpendWon >= 5000 ? { pointSpendWon } : {}),
+    ...(pointSpendWon && pointSpendWon >= POINT_STEP_WON ? { pointSpendWon } : {}),
     status: 'pending',
     createdAt: now,
     createdBy: RESERVATION_CREATED_BY.AIRPICK_B2C,
