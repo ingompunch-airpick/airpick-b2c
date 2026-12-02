@@ -59,6 +59,8 @@ import {
   readParkingCompanyId,
   readPaymentIdFromLocation,
   readReviewReservationId,
+  readTripLinkCode,
+  clearTripLinkQueryParam,
   syncUrlToTab,
   tabFromPathname,
 } from './utils/appPath';
@@ -142,6 +144,7 @@ export default function App() {
   const [reviewReservationId, setReviewReservationId] = useState<string | null>(() =>
     readReviewReservationId()
   );
+  const [tripLinkCode, setTripLinkCode] = useState<string | null>(() => readTripLinkCode());
   const [pendingCompanyId, setPendingCompanyId] = useState<string | null>(() =>
     readParkingCompanyId() || readBookingQueryPrefill().partnerId
   );
@@ -565,6 +568,11 @@ export default function App() {
           clearReviewQueryParam();
           setReviewReservationId(null);
         }}
+        tripLinkCode={tripLinkCode}
+        onTripLinkHandled={() => {
+          clearTripLinkQueryParam();
+          setTripLinkCode(null);
+        }}
         onBookParking={() => {
           trackCtaClick('compare_parking', 'reservation');
           setTab('home');
@@ -588,7 +596,7 @@ export default function App() {
         }}
       />
     );
-  }, [tab, search, companies, lastReservationId, reviewReservationId]);
+  }, [tab, search, companies, lastReservationId, reviewReservationId, tripLinkCode]);
 
   const pageFallback = tabPageFallback(tab);
 

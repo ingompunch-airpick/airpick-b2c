@@ -175,7 +175,7 @@ export async function submitCompanyReview(
   body?: string,
   photoDataUrls?: string[],
   asMember = false
-): Promise<void> {
+): Promise<number> {
   const pw = password.trim();
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (asMember) {
@@ -202,7 +202,16 @@ export async function submitCompanyReview(
       ...(photos.length ? { photos } : {}),
     }),
   });
-  if (res.ok) return;
+  if (res.ok) {
+    // 카카오 회원 예약이면 서버가 후기 포인트를 적립하고 그 금액을 돌려준다
+    try {
+      const json = (await res.json()) as { pointsEarned?: unknown };
+      const earned = Math.floor(Number(json.pointsEarned) || 0);
+      return earned > 0 ? earned : 0;
+    } catch {
+      return 0;
+    }
+  }
 
   let error = '';
   try {

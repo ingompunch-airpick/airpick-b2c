@@ -85,6 +85,9 @@ export default function ReviewWriteModal({
             <p className="text-[13px] font-bold text-brand">업체 후기</p>
             <h2 className="mt-1 text-lg font-bold text-ink">{companyName}</h2>
             <p className="mt-1 text-[13px] font-medium text-muted">출고 완료 예약에 대한 후기입니다</p>
+            {!requirePassword ? (
+              <p className="mt-1 text-[13px] font-bold text-[#8a6a1f]">후기를 남기면 1,000P를 드려요</p>
+            ) : null}
             <p className="mt-1 text-[13px] font-medium text-muted-light">
               공개 시 이름·차량번호는 일부만 표시됩니다 (예: 김*수 · 31소34**)
             </p>

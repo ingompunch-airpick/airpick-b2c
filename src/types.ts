@@ -244,6 +244,8 @@ export interface Reservation {
   affiliateReferrerCreditWon?: number;
   /** 출고 완료 예약에 대한 업체 후기 작성 여부 (lookup API) */
   hasReview?: boolean;
+  /** 후기 적립 포인트(원) — 카카오 회원 예약, 서버가 기록 */
+  reviewPointsWon?: number;
   /** B2B 입고 완료 담당 (직원 이름 또는 「업체 담당」) */
   checkedInBy?: string;
   checkedInAt?: string;

@@ -1308,7 +1308,7 @@ export default function BookingModal({
               ? '확인 후 결제하면 예약이 접수됩니다. 내 예약에서 바로 볼 수 있습니다.'
               : memberPreview
               ? '맞으면 이 금액으로 접수합니다. 내 예약에서 바로 볼 수 있습니다.'
-              : '카카오로 접수하면 출고 후 포인트가 적립됩니다. 비회원으로도 접수할 수 있습니다.'}
+              : '카카오로 접수하면 출고 완료 1,000P, 후기 1,000P가 쌓여요. 비회원으로도 접수할 수 있습니다.'}
           </p>
 
           <dl className="mt-5 space-y-2.5 rounded-2xl bg-[#f4f5f7] p-4 text-left">

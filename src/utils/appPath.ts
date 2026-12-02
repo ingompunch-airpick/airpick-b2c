@@ -124,6 +124,22 @@ export function readReviewReservationId(): string | null {
   return id || null;
 }
 
+/** `/my?r={코드}` — 주차 완료 알림톡 「입고 사진·위치 보기」 */
+export function readTripLinkCode(): string | null {
+  if (typeof window === 'undefined') return null;
+  if (normalizePathname(window.location.pathname) !== '/my') return null;
+  const code = new URLSearchParams(window.location.search).get('r')?.trim();
+  return code && code.length <= 40 && /^[A-Za-z0-9_-]+$/.test(code) ? code : null;
+}
+
+/** 주차 완료 딥링크 처리 후 쿼리만 제거 (/my 유지) */
+export function clearTripLinkQueryParam(): void {
+  if (typeof window === 'undefined') return;
+  if (normalizePathname(window.location.pathname) !== '/my') return;
+  if (!new URLSearchParams(window.location.search).has('r')) return;
+  window.history.replaceState({ tab: 'my' }, '', '/my');
+}
+
 /** 후기 딥링크 처리 후 쿼리만 제거 (/my 유지) */
 export function clearReviewQueryParam(): void {
   if (typeof window === 'undefined') return;

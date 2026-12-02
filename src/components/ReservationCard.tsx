@@ -1,5 +1,5 @@
 import { useBackToClose } from '../lib/backStack';
-import { Camera, Headphones, MapPin, Phone, ShieldCheck, Star, XCircle } from 'lucide-react';
+import { Camera, ChevronDown, Headphones, MapPin, Phone, ShieldCheck, Star, XCircle } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { RESERVATION_STEPS, AIRPICK_TRACKING_UPSELL, AIRPICK_CARE } from '../constants/marketing';
 import ParkingMapPinPreview from './ParkingMapPinPreview';
@@ -32,6 +32,16 @@ function formatSchedule(reservation: Reservation): string {
   const arr = reservation.arrivalDate.replace(/-/g, '.').slice(5);
   const indoor = parkingTypeLabel(reservation.isIndoor);
   return `${dep} ${reservation.departureTime} → ${arr} ${reservation.arrivalTime} · ${reservation.departureTerminal} ${indoor}`;
+}
+
+/** 지난 예약과 같은 업체·터미널·실내/야외로 홈 검색을 채운다. 날짜는 손님이 고른다. */
+function rebookHref(reservation: Reservation): string {
+  const params = new URLSearchParams();
+  params.set('terminal', reservation.departureTerminal === 'T2' ? 'T2' : 'T1');
+  params.set('parking', reservation.isIndoor ? 'indoor' : 'outdoor');
+  if (reservation.companyId) params.set('partner', reservation.companyId);
+  params.set('src', 'rebook');
+  return `/?${params.toString()}`;
 }
 
 function PickupPlaceLink({
@@ -108,6 +118,52 @@ function StatusTimeline({ status }: { status: string }) {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/**
+ * 접힌 한 줄 — 「지금 여행」 카드와 겹치는 주차장·입고 사진·보험은 기본 접어 두고,
+ * 문제가 생겼을 때 한 번 눌러 펼친다 (대표 결정 2026-12-02).
+ */
+function FoldRow({
+  icon: Icon,
+  title,
+  summary,
+  open,
+  onToggle,
+  children,
+}: {
+  icon: typeof MapPin;
+  title: string;
+  summary: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="rounded-2xl bg-white ring-1 ring-[#0f1a2e]/10">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="flex min-h-[52px] w-full items-center gap-3 px-4 py-3 text-left"
+      >
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#0f1a2e]/[0.06]">
+          <Icon size={16} className="text-[#0f1a2e]" strokeWidth={2.25} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13px] font-bold text-[#0f1a2e]/55">{title}</span>
+          <span className="block truncate text-[14px] font-semibold text-[#0f1a2e]">{summary}</span>
+        </span>
+        <ChevronDown
+          size={18}
+          strokeWidth={2}
+          aria-hidden="true"
+          className={cn('shrink-0 text-[#0f1a2e]/40 transition-transform', open && 'rotate-180')}
+        />
+      </button>
+      {open ? <div className="border-t border-[#0f1a2e]/[0.06] px-4 pb-4 pt-3">{children}</div> : null}
     </div>
   );
 }
@@ -235,6 +291,9 @@ export default function ReservationCard({
 
   const cancelEligibility = getCancelEligibility(reservation);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [foldOpen, setFoldOpen] = useState<'lot' | 'photos' | 'insurance' | null>(null);
+  const toggleFold = (key: 'lot' | 'photos' | 'insurance') =>
+    setFoldOpen((prev) => (prev === key ? null : key));
   const [cancelPw, setCancelPw] = useState('');
   const [cancelLoading, setCancelLoading] = useState(false);
   const [cancelError, setCancelError] = useState('');
@@ -387,6 +446,7 @@ export default function ReservationCard({
           <p className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-amber-50 py-2.5 text-[13px] font-bold text-amber-700 ring-1 ring-amber-100">
             <Star size={14} className="fill-amber-400 text-amber-400" strokeWidth={2} />
             후기 작성 완료
+            {reservation.reviewPointsWon ? ` · ${reservation.reviewPointsWon.toLocaleString()}P 적립` : ''}
           </p>
         ) : null}
 
@@ -398,9 +458,18 @@ export default function ReservationCard({
               className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0f1a2e] py-2.5 text-[13px] font-bold text-white"
             >
               <Star size={14} strokeWidth={2.25} />
-              후기 작성
+              {memberReview ? '후기 쓰고 1,000P 받기' : '후기 작성'}
             </button>
           </div>
+        ) : null}
+
+        {company ? (
+          <a
+            href={rebookHref(reservation)}
+            className="mt-2 flex h-11 w-full items-center justify-center rounded-xl border-[1.5px] border-[#c9a244] text-[14px] font-bold text-[#7a5c14]"
+          >
+            같은 조건으로 다시 예약
+          </a>
         ) : null}
 
         {reviewOpen && onSubmitReview ? (
@@ -487,11 +556,23 @@ export default function ReservationCard({
         </div>
       )}
 
-      <div className="mt-4 space-y-2.5">
+      <div className="mt-4 space-y-2">
         {trackingAccess ? (
           showParkedDetail ? (
           <>
-            <TrustBlock icon={MapPin} title="주차 위치" highlight>
+            <FoldRow
+              icon={MapPin}
+              title="주차장"
+              summary={
+                parkingDisplay
+                  ? [parkingDisplay.title, parkingDisplay.detail].filter(Boolean).join(' · ')
+                  : locationPending
+                    ? '입고 후 등록되면 보여요'
+                    : '주차 위치 준비 중'
+              }
+              open={foldOpen === 'lot'}
+              onToggle={() => toggleFold('lot')}
+            >
               {parkingDisplay ? (
                 <div className="space-y-3">
                   <div>
@@ -525,14 +606,24 @@ export default function ReservationCard({
                     : '주차 위치 정보를 준비 중입니다.'}
                 </p>
               )}
-            </TrustBlock>
+            </FoldRow>
 
-            <TrustBlock icon={Camera} title="입고 사진">
+            <FoldRow
+              icon={Camera}
+              title="입고 사진"
+              summary={
+                (checkInPhotos?.length ?? 0) > 0
+                  ? `${checkInPhotos?.length}장 · 눌러서 전체 보기`
+                  : '업체가 올리면 바로 보여요'
+              }
+              open={foldOpen === 'photos'}
+              onToggle={() => toggleFold('photos')}
+            >
               <PhotoStrip
                 photos={checkInPhotos}
                 emptyLabel="입고 후 기사가 촬영한 사진이 등록됩니다."
               />
-            </TrustBlock>
+            </FoldRow>
           </>
           ) : (
             <p className="rounded-2xl bg-white px-4 py-3 text-[14px] font-medium leading-relaxed text-[#0f1a2e]/70 ring-1 ring-[#0f1a2e]/10">
@@ -542,24 +633,32 @@ export default function ReservationCard({
         ) : null}
 
         {trackingAccess ? (
-          insuranceDisplay.status === 'enrolled' && insuranceDisplay.summary ? (
+          <FoldRow
+            icon={ShieldCheck}
+            title="보험 · 문제가 생겼을 때"
+            summary={
+              insuranceDisplay.status === 'unknown' || !insuranceDisplay.summary
+                ? '보험 정보가 등록되면 보여요'
+                : [insuranceDisplay.summary, insuranceDisplay.coverageLimitText].filter(Boolean).join(' · ')
+            }
+            open={foldOpen === 'insurance'}
+            onToggle={() => toggleFold('insurance')}
+          >
+            {insuranceDisplay.status === 'enrolled' && insuranceDisplay.summary ? (
               <InsuranceCoverageCard
                 summary={insuranceDisplay.summary}
                 detail={insuranceDisplay.detail}
                 coverageLimitText={insuranceDisplay.coverageLimitText}
                 certificateUrl={insuranceDisplay.certificateUrl}
               />
+            ) : insuranceDisplay.status === 'unknown' ? (
+              <p className="text-[13px] font-medium leading-relaxed text-muted">
+                업체 보험 가입 정보가 등록되면 이곳에서 확인할 수 있습니다.
+              </p>
             ) : (
-              <TrustBlock icon={ShieldCheck} title="보험">
-                {insuranceDisplay.status === 'unknown' ? (
-                  <p className="text-[13px] font-medium leading-relaxed text-muted">
-                    업체 보험 가입 정보가 등록되면 이곳에서 확인할 수 있습니다.
-                  </p>
-                ) : (
-                  <p className="text-sm font-semibold text-muted">{insuranceDisplay.summary}</p>
-                )}
-              </TrustBlock>
-            )
+              <p className="text-sm font-semibold text-muted">{insuranceDisplay.summary}</p>
+            )}
+          </FoldRow>
         ) : (
           <div className="rounded-2xl bg-white p-4 ring-1 ring-[#0f1a2e]/10">
             <p className="text-sm font-bold text-ink">{AIRPICK_TRACKING_UPSELL.title}</p>
@@ -603,6 +702,7 @@ export default function ReservationCard({
         <p className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-amber-50 py-2.5 text-[13px] font-bold text-amber-700 ring-1 ring-amber-100">
           <Star size={14} className="fill-amber-400 text-amber-400" strokeWidth={2} />
           후기 작성 완료
+          {reservation.reviewPointsWon ? ` · ${reservation.reviewPointsWon.toLocaleString()}P 적립` : ''}
         </p>
       )}
 
@@ -614,7 +714,7 @@ export default function ReservationCard({
             className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0f1a2e] py-2.5 text-[13px] font-bold text-white"
           >
             <Star size={14} strokeWidth={2.25} />
-            후기 작성
+            {memberReview ? '후기 쓰고 1,000P 받기' : '후기 작성'}
           </button>
         </div>
       )}

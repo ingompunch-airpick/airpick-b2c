@@ -27,12 +27,14 @@ import { cn } from '../utils/cn';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ESIM_GUIDE_TITLE } from '../constants/marketing';
 import ReservationCard from '../components/ReservationCard';
+import TripStatusCard from '../components/TripStatusCard';
 import ReservationLookupForm from '../components/ReservationLookupForm';
 import { subscribeCompanies } from '../lib/companies';
 import {
   cancelReservation,
   fetchReservationById,
   fetchReviewTarget,
+  fetchTripByLinkCode,
   lookupReservations,
   PASSWORD_RATE_LIMIT_MESSAGE,
   PasswordRateLimitedError,
@@ -40,13 +42,9 @@ import {
 } from '../lib/reservations';
 import { submitCompanyReview } from '../lib/reviews';
 import { POINT_STEP_WON, subscribePointBalance } from '../lib/points';
-import type { Company, Reservation, ReservationLookupMode, Terminal } from '../types';
+import type { Company, Reservation, ReservationLookupMode } from '../types';
 import { clearRecentReservation, getRecentReservation } from '../utils/recentReservation';
-import { displayCompanyName } from '../utils/display';
-import { displayReservationCode } from '../utils/bookingNo';
-import { getStatusLabel } from '../utils/trust';
 import { todaySeoulYmd, ymdToInputValue } from '../lib/icnFlight';
-import { terminalLabel } from '../utils/terminalLabels';
 
 type ReservationBucket = 'active' | 'done' | 'cancelled';
 
@@ -66,49 +64,6 @@ function reservationBucket(status: string): ReservationBucket {
   return 'active';
 }
 
-const WEEKDAY_KO = ['일', '월', '화', '수', '목', '금', '토'] as const;
-
-function calendarDayDiff(fromYmd: string, toYmd: string): number {
-  const [y1, m1, d1] = fromYmd.split('-').map(Number);
-  const [y2, m2, d2] = toYmd.split('-').map(Number);
-  const a = Date.UTC(y1, m1 - 1, d1);
-  const b = Date.UTC(y2, m2 - 1, d2);
-  return Math.round((b - a) / 86_400_000);
-}
-
-function formatMmDd(ymd: string): string {
-  const parts = ymd.split('-');
-  if (parts.length < 3) return ymd;
-  return `${parts[1]}.${parts[2]}`;
-}
-
-function weekdayKo(ymd: string): string {
-  const [y, m, d] = ymd.split('-').map(Number);
-  if (!y || !m || !d) return '';
-  return WEEKDAY_KO[new Date(y, m - 1, d).getDay()] ?? '';
-}
-
-function departureDdayBadge(departureDate: string, arrivalDate: string): string {
-  const today = ymdToInputValue(todaySeoulYmd()) || todaySeoulYmd();
-  const dep = departureDate;
-  const arr = arrivalDate;
-  if (today < dep) {
-    const n = calendarDayDiff(today, dep);
-    return `출국 D-${n}`;
-  }
-  if (today === dep) return '오늘 출국';
-  if (today < arr) {
-    const n = calendarDayDiff(today, arr);
-    return `귀국 D-${n}`;
-  }
-  if (today === arr) return '오늘 귀국';
-  return '';
-}
-
-function asTerminal(raw: string | undefined): Terminal {
-  return raw === 'T2' ? 'T2' : 'T1';
-}
-
 function pickUpcomingReservation(rows: Reservation[]): Reservation | null {
   const today = ymdToInputValue(todaySeoulYmd()) || todaySeoulYmd();
   const active = rows.filter(
@@ -121,54 +76,6 @@ function pickUpcomingReservation(rows: Reservation[]): Reservation | null {
     if (byDate !== 0) return byDate;
     return (a.departureTime || '').localeCompare(b.departureTime || '');
   })[0];
-}
-
-function UpcomingReservationCard({
-  reservation,
-  onOpenDetail,
-}: {
-  reservation: Reservation;
-  onOpenDetail: () => void;
-}) {
-  const dep = reservation.departureDate;
-  const time = (reservation.departureTime || '').slice(0, 5);
-  const day = weekdayKo(dep);
-  const terminal = terminalLabel(asTerminal(reservation.departureTerminal));
-  return (
-    <div className="mt-4 rounded-[20px] bg-[#f4f5f7] px-4 py-4">
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-[14px] font-medium text-[#0f1a2e]/55">다가오는 예약</p>
-        <span className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[12px] font-semibold text-[#0f1a2e]">
-          {departureDdayBadge(reservation.departureDate, reservation.arrivalDate)}
-        </span>
-      </div>
-      <p className="mt-1 text-[14px] font-semibold text-brand">
-        {getStatusLabel(reservation.status)}
-      </p>
-      <p className="mt-0.5 font-mono text-[13px] font-bold tracking-wide text-[#0f1a2e]/70">
-        예약번호 {displayReservationCode(reservation)}
-      </p>
-      <p className="mt-0.5 text-[16px] font-bold text-[#0f1a2e]">
-        {displayCompanyName(reservation.companyName)}
-      </p>
-      <p className="mt-2 text-[14px] font-semibold tabular-nums text-[#0f1a2e]">
-        {formatMmDd(dep)}
-        {day ? ` (${day})` : ''}
-        {time ? ` ${time}` : ''}
-        {` · ${terminal}`}
-      </p>
-      <p className="mt-0.5 text-[14px] font-medium tabular-nums text-[#0f1a2e]/55">
-        귀국 {formatMmDd(reservation.arrivalDate)}
-      </p>
-      <button
-        type="button"
-        onClick={onOpenDetail}
-        className="mt-3 w-full rounded-xl bg-[#0f1a2e] py-2.5 text-[14px] font-semibold text-white"
-      >
-        예약 상세 보기
-      </button>
-    </div>
-  );
 }
 
 function InfoEditButton({
@@ -247,6 +154,8 @@ export default function MyPage({
   lastReservationId,
   reviewReservationId = null,
   onReviewDeepLinkHandled,
+  tripLinkCode = null,
+  onTripLinkHandled,
   onBookParking,
   onOpenSupport,
   onOpenParkingGuide,
@@ -257,6 +166,9 @@ export default function MyPage({
   /** 출고 알림톡 `/my?review={id}` */
   reviewReservationId?: string | null;
   onReviewDeepLinkHandled?: () => void;
+  /** 주차 완료 알림톡 `/my?r={코드}` */
+  tripLinkCode?: string | null;
+  onTripLinkHandled?: () => void;
   onBookParking: () => void;
   onOpenSupport?: () => void;
   onOpenParkingGuide?: () => void;
@@ -432,6 +344,8 @@ export default function MyPage({
     return subscribeKakaoLoginError(setLoginError);
   }, []);
   const reviewDeepLinkHandledRef = useRef<string | null>(null);
+  const tripLinkHandledRef = useRef<string | null>(null);
+  const [linkedReservationId, setLinkedReservationId] = useState<string | null>(null);
 
   const handleCancel = async (reservation: Reservation, password: string) => {
     const result = await cancelReservation(reservation.id, password);
@@ -454,9 +368,20 @@ export default function MyPage({
     photoDataUrls: string[]
   ) => {
     const asMember = Boolean(member?.uid && reservation.userId && reservation.userId === member.uid);
-    await submitCompanyReview(reservation.id, password, rating, body, photoDataUrls, asMember);
+    const earned = await submitCompanyReview(
+      reservation.id,
+      password,
+      rating,
+      body,
+      photoDataUrls,
+      asMember
+    );
     setReservations((prev) =>
-      prev.map((r) => (r.id === reservation.id ? { ...r, hasReview: true } : r))
+      prev.map((r) =>
+        r.id === reservation.id
+          ? { ...r, hasReview: true, ...(earned > 0 ? { reviewPointsWon: earned } : {}) }
+          : r
+      )
     );
   };
 
@@ -545,6 +470,50 @@ export default function MyPage({
       cancelled = true;
     };
   }, [reviewReservationId, onReviewDeepLinkHandled]);
+
+  // 주차 완료 알림톡 「입고 사진·위치 보기」 — 코드만으로 그 예약 카드를 띄운다 (비밀번호 다시 묻지 않음)
+  useEffect(() => {
+    if (!tripLinkCode) return;
+    if (tripLinkHandledRef.current === tripLinkCode) return;
+    tripLinkHandledRef.current = tripLinkCode;
+
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const target = await fetchTripByLinkCode(tripLinkCode);
+        if (cancelled) return;
+        if (!target) {
+          setReviewLinkHint('예약을 찾지 못했습니다. 아래에서 차량번호와 비밀번호로 조회해 주세요.');
+          return;
+        }
+        setReservations((prev) => {
+          if (prev.some((r) => r.id === target.id)) {
+            return prev.map((r) => (r.id === target.id ? { ...target, ...r } : r));
+          }
+          return [target, ...prev];
+        });
+        setLinkedReservationId(target.id);
+        setReservationTab(reservationBucket(target.status));
+        setScrollToReservationId(target.id);
+      } catch (err) {
+        console.error(err);
+        if (!cancelled) {
+          setReviewLinkHint('링크를 열지 못했습니다. 아래에서 예약을 조회해 주세요.');
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+          onTripLinkHandled?.();
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [tripLinkCode, onTripLinkHandled]);
 
   useEffect(() => {
     const ids = [...reservations, ...guestReservations].map((r) => r.id).filter(Boolean);
@@ -693,6 +662,10 @@ export default function MyPage({
       const review = reservations.find((item) => item.id === autoOpenReviewId);
       if (review && !merged.some((item) => item.id === review.id)) merged.unshift(review);
     }
+    if (linkedReservationId) {
+      const linked = reservations.find((item) => item.id === linkedReservationId);
+      if (linked && !merged.some((item) => item.id === linked.id)) merged.unshift(linked);
+    }
     return merged;
   })();
   const displayName = member ? usableKakaoNickname(member.nickname) : '';
@@ -779,37 +752,77 @@ export default function MyPage({
   return (
     <div className="space-y-5 pb-8">
       {member ? (
-        <>
-          <div className="pt-3">
+        <div className="pt-3">
+          <div
+            className={cn(
+              'rounded-[24px] bg-[#0f1a2e] px-5 pt-5 text-white',
+              upcomingReservation ? 'pb-16' : 'pb-5'
+            )}
+          >
             <div className="flex items-center gap-3">
               {member.photoUrl && !photoBroken ? (
                 <img
                   src={member.photoUrl}
                   alt=""
                   onError={() => setPhotoBroken(true)}
-                  className="h-14 w-14 shrink-0 rounded-full object-cover"
+                  className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-white/15"
                 />
               ) : (
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#F3E6C4] text-[20px] font-bold text-[#0f1a2e]">
-                  {greetingName ? greetingName.slice(0, 1) : <User size={26} strokeWidth={1.75} />}
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#c9a244] text-[18px] font-bold text-[#0f1a2e]">
+                  {greetingName ? greetingName.slice(0, 1) : <User size={22} strokeWidth={1.75} />}
                 </span>
               )}
               <div className="min-w-0 flex-1">
-                <h1 className="truncate text-[20px] font-bold leading-tight text-[#0f1a2e]">
-                  {greetingName ? `${greetingName}님` : '카카오 회원'}
+                <p className="text-[13px] font-medium text-white/60">카카오 회원</p>
+                <h1 className="truncate text-[20px] font-extrabold leading-tight">
+                  {greetingName ? `${greetingName}님의 여행` : '내 여행'}
                 </h1>
               </div>
               <button
                 type="button"
                 onClick={logout}
-                className="shrink-0 text-[14px] font-medium text-[#0f1a2e]/45"
+                className="shrink-0 py-2 text-[13px] font-medium text-white/55"
               >
                 로그아웃
               </button>
             </div>
-            {upcomingReservation ? (
-              <UpcomingReservationCard
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <div className="rounded-2xl bg-white/[0.07] px-4 py-3">
+                <p className="text-[13px] font-medium text-white/60">포인트</p>
+                <p className="mt-0.5 text-[20px] font-extrabold tabular-nums text-[#c9a244]">
+                  {pointBalance.toLocaleString()}P
+                </p>
+                <p className="mt-0.5 text-[12px] font-medium leading-snug text-white/55">
+                  {pointBalance >= POINT_STEP_WON
+                    ? '다음 예약에서 5,000원 단위로 사용'
+                    : '출고 완료 1,000P · 후기 1,000P'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  userPickedReservationTabRef.current = true;
+                  setReservationTab('active');
+                  reservationSectionRef.current?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start',
+                  });
+                }}
+                className="rounded-2xl bg-white/[0.07] px-4 py-3 text-left"
+              >
+                <p className="text-[13px] font-medium text-white/60">진행 중 예약</p>
+                <p className="mt-0.5 text-[20px] font-extrabold tabular-nums">{activeCount}건</p>
+                <p className="mt-0.5 text-[12px] font-medium text-white/55">
+                  완료 {doneCount} · 취소 {cancelledCount}
+                </p>
+              </button>
+            </div>
+          </div>
+          {upcomingReservation ? (
+            <div className="relative -mt-12 px-2">
+              <TripStatusCard
                 reservation={upcomingReservation}
+                company={companyMap[upcomingReservation.companyId]}
                 onOpenDetail={() => {
                   setReservationTab('active');
                   setScrollToReservationId(upcomingReservation.id);
@@ -819,38 +832,9 @@ export default function MyPage({
                   });
                 }}
               />
-            ) : null}
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <div className="rounded-2xl bg-[#f4f5f7] px-4 py-3">
-                <p className="text-[14px] font-medium text-[#0f1a2e]/55">포인트</p>
-                <p className="mt-1 text-[18px] font-bold tabular-nums text-[#0f1a2e]">
-                  {pointBalance.toLocaleString()}원
-                </p>
-                <p className="mt-0.5 text-[13px] font-medium leading-snug text-[#0f1a2e]/55">
-                  {pointBalance >= POINT_STEP_WON
-                    ? '다음 예약에서 5,000원 단위로 사용'
-                    : '출고 완료 후 이용 금액의 5%'}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setReservationTab('active');
-                  reservationSectionRef.current?.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'start',
-                  });
-                }}
-                className="rounded-2xl bg-[#f4f5f7] px-4 py-3 text-left"
-              >
-                <p className="text-[14px] font-medium text-[#0f1a2e]/55">진행 중</p>
-                <p className="mt-1 text-[18px] font-bold tabular-nums text-[#0f1a2e]">
-                  {activeCount}건
-                </p>
-              </button>
             </div>
-          </div>
-        </>
+          ) : null}
+        </div>
       ) : (
         <>
           <section className="rounded-2xl bg-[#f4f5f7] p-5">

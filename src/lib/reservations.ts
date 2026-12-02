@@ -131,6 +131,10 @@ function normalizeReservation(id: string, data: Record<string, unknown>): Reserv
         ? data.affiliateReferrerCreditWon
         : undefined,
     hasReview: data.hasReview === true,
+    reviewPointsWon:
+      typeof data.reviewPointsWon === 'number' && data.reviewPointsWon > 0
+        ? Math.floor(data.reviewPointsWon)
+        : undefined,
     checkedInBy: data.checkedInBy ? String(data.checkedInBy) : undefined,
     checkedInAt: data.checkedInAt ? String(data.checkedInAt) : undefined,
     checkedOutBy: data.checkedOutBy ? String(data.checkedOutBy) : undefined,
@@ -238,6 +242,16 @@ export async function fetchReviewTarget(id: string): Promise<Reservation | null>
   const body = (await res.json()) as { reservation?: Record<string, unknown> };
   if (!body.reservation) return null;
   return normalizeReservation(id, body.reservation);
+}
+
+/** 주차 완료 알림톡 링크 코드로 그 예약 카드 — 이름·차량번호는 가려서 온다 */
+export async function fetchTripByLinkCode(code: string): Promise<Reservation | null> {
+  const res = await fetch(`/api/receipt?t=${encodeURIComponent(code)}&view=trip`);
+  if (res.status === 404 || res.status === 403) return null;
+  if (!res.ok) throw new Error(`trip_link_${res.status}`);
+  const body = (await res.json()) as { id?: string; reservation?: Record<string, unknown> };
+  if (!body.id || !body.reservation) return null;
+  return normalizeReservation(body.id, body.reservation);
 }
 
 /** B2B 상태·사진 변경을 MY 화면에 실시간 반영 */
