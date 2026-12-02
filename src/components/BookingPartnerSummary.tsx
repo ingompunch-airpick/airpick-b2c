@@ -10,11 +10,7 @@ import {
   formatInsuranceSummary,
   INSURANCE_DISCLAIMER,
 } from '../utils/insurance';
-import {
-  hasBusinessRegistrationDocument,
-  hasInsuranceCertificate,
-  hasParkingContractDocument,
-} from '../utils/verificationDocuments';
+import { formatDotDate } from '../utils/verification';
 import { cn } from '../utils/cn';
 
 function DocLink({ href, children }: { href: string; children: string }) {
@@ -28,6 +24,32 @@ function DocLink({ href, children }: { href: string; children: string }) {
       <ExternalLink size={12} strokeWidth={2.25} />
       {children}
     </a>
+  );
+}
+
+/** 에어픽이 확인한 항목은 초록 체크와 확인 날짜, 아니면 「업체 제공 정보」 */
+function CheckTitle({
+  verifiedOn,
+  verified,
+  provided,
+}: {
+  verifiedOn?: string;
+  verified: string;
+  provided: string;
+}) {
+  if (verifiedOn) {
+    return (
+      <p className="flex items-center gap-1 text-[14px] font-bold text-ink">
+        <Check size={12} className="text-emerald-600" strokeWidth={3} />
+        {verified}
+        <span className="font-semibold text-muted">· 에어픽 확인 {formatDotDate(verifiedOn)}</span>
+      </p>
+    );
+  }
+  return (
+    <p className="text-[14px] font-bold text-ink">
+      {provided} <span className="font-semibold text-muted">· 업체 제공 정보</span>
+    </p>
   );
 }
 
@@ -57,20 +79,17 @@ export default function BookingPartnerSummary({
   const certificateUrl = insurance?.certificateUrl?.trim();
   const tel = buildTelHref(company.phone);
 
-  const checks = [
-    {
-      ok: hasBusinessRegistrationDocument(company) || !!company.representative,
-      label: '사업자 확인',
+  // 「확인 ✓」은 에어픽(본사)이 실제로 확인한 기록이 있을 때만. 업체가 넣은 값·올린 서류만 있으면 「업체 제공 정보」.
+  const view = company.verificationView;
+  const insuranceExpired = !!view?.insuranceExpired;
+  const checks = {
+    business: { verifiedOn: view?.business, hasInfo: !!(businessUrl || company.representative) },
+    parking: { verifiedOn: view?.parking, hasInfo: !!contractUrl },
+    insurance: {
+      verifiedOn: insuranceExpired ? undefined : view?.insurance?.verifiedOn,
+      hasInfo: !insuranceExpired && !!insuranceLine,
     },
-    {
-      ok: hasInsuranceCertificate(company) || !!insurance?.enrolled,
-      label: '보험 가입 확인',
-    },
-    {
-      ok: hasParkingContractDocument(company) || !!(company.indoorParkingAddress || company.outdoorParkingAddress),
-      label: '주차장 확인',
-    },
-  ];
+  };
 
   return (
     <section className="rounded-2xl bg-[#f4f5f7] p-4">
@@ -168,12 +187,9 @@ export default function BookingPartnerSummary({
             )}
           </dl>
           <ul className="space-y-2.5">
-            {checks[0]?.ok ? (
+            {checks.business.hasInfo || checks.business.verifiedOn ? (
               <li>
-                <p className="flex items-center gap-1 text-[14px] font-bold text-ink">
-                  <Check size={12} className="text-emerald-600" strokeWidth={3} />
-                  사업자 확인
-                </p>
+                <CheckTitle verifiedOn={checks.business.verifiedOn} verified="사업자 확인" provided="사업자 정보" />
                 {company.representative ? (
                   <p className="mt-0.5 pl-4 text-[14px] font-semibold text-muted">
                     대표 {company.representative}
@@ -186,12 +202,9 @@ export default function BookingPartnerSummary({
                 ) : null}
               </li>
             ) : null}
-            {checks[2]?.ok ? (
+            {checks.parking.hasInfo || checks.parking.verifiedOn ? (
               <li>
-                <p className="flex items-center gap-1 text-[14px] font-bold text-ink">
-                  <Check size={12} className="text-emerald-600" strokeWidth={3} />
-                  주차장 확인
-                </p>
+                <CheckTitle verifiedOn={checks.parking.verifiedOn} verified="주차장 확인" provided="주차장 계약서" />
                 {contractUrl ? (
                   <span className="block pl-4">
                     <DocLink href={contractUrl}>주차장 계약서 보기</DocLink>
@@ -199,12 +212,9 @@ export default function BookingPartnerSummary({
                 ) : null}
               </li>
             ) : null}
-            {checks[1]?.ok && insuranceLine ? (
+            {checks.insurance.hasInfo ? (
               <li>
-                <p className="flex items-center gap-1 text-[14px] font-bold text-ink">
-                  <Check size={12} className="text-emerald-600" strokeWidth={3} />
-                  보험
-                </p>
+                <CheckTitle verifiedOn={checks.insurance.verifiedOn} verified="보험 가입 확인" provided="보험" />
                 <p className="mt-0.5 pl-4 text-[14px] font-semibold text-muted">{insuranceLine}</p>
                 {certificateUrl ? (
                   <span className="block pl-4">

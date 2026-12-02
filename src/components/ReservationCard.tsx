@@ -668,6 +668,11 @@ export default function ReservationCard({
                 detail={insuranceDisplay.detail}
                 coverageLimitText={insuranceDisplay.coverageLimitText}
                 certificateUrl={insuranceDisplay.certificateUrl}
+                verifiedOn={
+                  company?.verificationView?.insuranceExpired
+                    ? undefined
+                    : company?.verificationView?.insurance?.verifiedOn
+                }
               />
             ) : insuranceDisplay.status === 'unknown' ? (
               <p className="text-[13px] font-medium leading-relaxed text-muted">

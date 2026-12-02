@@ -110,13 +110,14 @@ export default function CompanyVerificationDocuments({
         'overflow-hidden rounded-2xl bg-sky-bg p-3.5 ring-1 ring-sky-border/60',
         className
       )}
-      aria-label="에어픽 입점 확인"
+      aria-label={hasRecords ? '에어픽 입점 확인' : '입점 서류'}
     >
-      <p className="text-[13px] font-bold text-brand">에어픽 입점 확인</p>
+      <p className="text-[13px] font-bold text-brand">{hasRecords ? '에어픽 입점 확인' : '입점 서류'}</p>
       <p className="mt-0.5 text-[13px] font-semibold text-muted">
+        {/* 에어픽이 확인한 기록(날짜)이 있는 항목만 「확인」이라고 쓴다 */}
         {hasRecords
-          ? '에어픽이 직접 확인한 항목과 확인한 날짜예요.'
-          : '입점할 때 에어픽이 사업자·보험 서류를 확인했어요.'}
+          ? '확인 날짜가 있는 항목은 에어픽이 직접 확인했어요.'
+          : '업체가 올린 서류예요.'}
       </p>
 
       <div className="mt-3 space-y-2">
@@ -154,7 +155,7 @@ export default function CompanyVerificationDocuments({
         ) : hasInsuranceCertificate(company) && insuranceLabel ? (
           <DocumentRow
             icon={ShieldCheck}
-            title="보험 가입 확인"
+            title={view?.insurance?.verifiedOn ? '보험 가입 확인' : '보험 (업체 제공)'}
             detail={insuranceLabel}
             extra={insuranceExtra}
             checkedOn={view?.insurance?.verifiedOn}
