@@ -11,6 +11,34 @@ import { parseVerificationView } from '../utils/verification';
 import { normalizeBookingLeadHours } from '../utils/bookingPolicy';
 import { readScheduleBlocks } from '../utils/scheduleBlock';
 
+/**
+ * 업체가 「에어픽 사이트 예약만 막기」를 켠 경우 — 이 사이트에서는 마감으로 본다.
+ * (업체 홈페이지·전화 접수는 별개라 공통 마감 칸과 따로 저장됨. 서버 bookingPolicy.airpickSideClosed 와 같다)
+ */
+function withAirpickClosures(data: Record<string, unknown>): {
+  isOpen: boolean;
+  blockedDatesIndoor?: string[];
+  blockedDatesOutdoor?: string[];
+} {
+  const isOpen = data.isOpen !== false && data.airpickClosed !== true;
+  const indoor = ymdList(data.blockedDatesIndoor);
+  const outdoor = ymdList(data.blockedDatesOutdoor);
+  const apIndoor = ymdList(data.airpickBlockedDatesIndoor) ?? [];
+  const apOutdoor = ymdList(data.airpickBlockedDatesOutdoor) ?? [];
+  if (!apIndoor.length && !apOutdoor.length) {
+    return { isOpen, blockedDatesIndoor: indoor, blockedDatesOutdoor: outdoor };
+  }
+  const both = ymdList(data.blockedDates) ?? [];
+  const split = Array.isArray(data.blockedDatesIndoor) || Array.isArray(data.blockedDatesOutdoor);
+  const baseIndoor = split ? indoor ?? [] : both;
+  const baseOutdoor = split ? outdoor ?? [] : both;
+  return {
+    isOpen,
+    blockedDatesIndoor: [...new Set([...baseIndoor, ...apIndoor])],
+    blockedDatesOutdoor: [...new Set([...baseOutdoor, ...apOutdoor])],
+  };
+}
+
 function ymdList(value: unknown): string[] | undefined {
   if (!Array.isArray(value)) return undefined;
   return value
@@ -95,7 +123,7 @@ function normalizeCompany(id: string, data: Record<string, unknown>): Company | 
       };
       return Object.values(out).some(Boolean) ? out : undefined;
     })(),
-    isOpen: data.isOpen !== false,
+    isOpen: withAirpickClosures(data).isOpen,
     blockedDates: Array.isArray(data.blockedDates) ? (data.blockedDates as string[]) : [],
     cancelCutoffHours:
       typeof data.cancelCutoffHours === 'number' ? data.cancelCutoffHours : undefined,
@@ -106,8 +134,8 @@ function normalizeCompany(id: string, data: Record<string, unknown>): Company | 
       typeof data.maxCarsPerHour === 'number'
         ? data.maxCarsPerHour
         : Number(data.maxCarsPerHour) || undefined,
-    blockedDatesIndoor: ymdList(data.blockedDatesIndoor),
-    blockedDatesOutdoor: ymdList(data.blockedDatesOutdoor),
+    blockedDatesIndoor: withAirpickClosures(data).blockedDatesIndoor,
+    blockedDatesOutdoor: withAirpickClosures(data).blockedDatesOutdoor,
     scheduleBlocks: readScheduleBlocks(data.scheduleBlocks),
     dailyIntakeCapEnabled: data.dailyIntakeCapEnabled === true,
     maxCarsPerDay: capNumber(data.maxCarsPerDay),
@@ -172,7 +200,7 @@ export async function fetchCompanyBookingPolicy(
   if (!snap.exists()) return null;
   const data = snap.data() as Record<string, unknown>;
   return {
-    isOpen: data.isOpen !== false,
+    isOpen: withAirpickClosures(data).isOpen,
     blockedDates: Array.isArray(data.blockedDates) ? (data.blockedDates as string[]) : [],
     sameDayBookingBlocked: data.sameDayBookingBlocked === true,
     bookingLeadHours: normalizeBookingLeadHours(data.bookingLeadHours),
