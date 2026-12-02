@@ -9,6 +9,20 @@ import { mergePartnerPricing } from '../utils/pricing';
 import { parseVerificationDocuments } from '../utils/verificationDocuments';
 import { parseVerificationView } from '../utils/verification';
 import { normalizeBookingLeadHours } from '../utils/bookingPolicy';
+import { readScheduleBlocks } from '../utils/scheduleBlock';
+
+function ymdList(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return value
+    .map((v) => String(v || '').trim().slice(0, 10))
+    .filter((v) => /^\d{4}-\d{2}-\d{2}$/.test(v));
+}
+
+function capNumber(value: unknown): number | undefined {
+  const n = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(n) || n <= 0) return undefined;
+  return Math.min(999, Math.floor(n));
+}
 import {
   parseCompanyPickupLocation,
   parsePartnerHomepageUsageSteps,
@@ -92,6 +106,15 @@ function normalizeCompany(id: string, data: Record<string, unknown>): Company | 
       typeof data.maxCarsPerHour === 'number'
         ? data.maxCarsPerHour
         : Number(data.maxCarsPerHour) || undefined,
+    blockedDatesIndoor: ymdList(data.blockedDatesIndoor),
+    blockedDatesOutdoor: ymdList(data.blockedDatesOutdoor),
+    scheduleBlocks: readScheduleBlocks(data.scheduleBlocks),
+    dailyIntakeCapEnabled: data.dailyIntakeCapEnabled === true,
+    maxCarsPerDay: capNumber(data.maxCarsPerDay),
+    parkingCapEnabled: data.parkingCapEnabled === true,
+    maxParkedCars: capNumber(data.maxParkedCars),
+    maxParkedCarsIndoor: capNumber(data.maxParkedCarsIndoor),
+    maxParkedCarsOutdoor: capNumber(data.maxParkedCarsOutdoor),
     outdoorBasePrice: Number(data.outdoorBasePrice) || undefined,
     outdoorBaseDays: Number(data.outdoorBaseDays) || undefined,
     outdoorExtraPrice: Number(data.outdoorExtraPrice) || undefined,

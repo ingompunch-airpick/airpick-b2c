@@ -12,12 +12,13 @@ import {
   where,
 } from 'firebase/firestore';
 import { auth, db } from '../firebase';
-import { fetchCompanyBookingPolicy } from './companies';
+import { fetchCompanyById } from './companies';
+import { capacityBlockNote } from './capacityCheck';
 import { assertHourlyCapacityAvailable } from './hourlyCapacityFirestore';
 import type { BookingSearch, Reservation, ReservationLookupMode } from '../types';
 import {
   bookingPolicyMessage,
-  checkBookingPolicy,
+  checkCompanyForSearch,
 } from '../utils/bookingPolicy';
 import { bookingWindowMessage, checkBookingTimes, checkBookingWindow } from '../utils/bookingWindow';
 import {
@@ -187,33 +188,49 @@ export async function ensureAnonymousAuth(): Promise<void> {
   await signInAnonymously(auth);
 }
 
-export async function assertBookingAllowed(
-  companyId: string,
-  departureDate: string,
-  arrivalDate: string,
-  /** 입고 시각 HH:mm (한국 시간) — 업체 「입고 N시간 전 마감」 검사용 */
-  departureTime = ''
-): Promise<void> {
-  const windowCheck = checkBookingWindow(departureDate, arrivalDate);
+export async function assertBookingAllowed(companyId: string, search: BookingSearch): Promise<void> {
+  const windowCheck = checkBookingWindow(search.departureDate, search.arrivalDate);
   if (!windowCheck.allowed) {
     throw new Error(bookingWindowMessage(windowCheck));
   }
-  const policy = await fetchCompanyBookingPolicy(companyId);
-  if (!policy) {
+  const company = await fetchCompanyById(companyId);
+  if (!company) {
     throw new Error('업체 정보를 찾을 수 없습니다.');
   }
-  const check = checkBookingPolicy(
-    departureDate,
-    arrivalDate,
-    policy.isOpen,
-    policy.blockedDates,
-    policy.sameDayBookingBlocked,
-    policy.bookingLeadHours,
-    departureTime
-  );
+  // 실내·야외 따로 막은 날, 날짜 마감(터미널·시간대·출고) — 서버 bookingPolicy 와 같은 기준
+  const check = checkCompanyForSearch(company, search);
   if (!check.allowed) {
-    throw new Error(bookingPolicyMessage(check, departureDate, arrivalDate));
+    throw new Error(bookingPolicyMessage(check, search.departureDate, search.arrivalDate));
   }
+  const capacity = await capacityBlockNote(company, search);
+  if (capacity) {
+    throw new Error(
+      bookingPolicyMessage({ allowed: false, reason: 'capacity', note: capacity }, search.departureDate, search.arrivalDate)
+    );
+  }
+}
+
+/**
+ * 접수 직후 서버 검사 결과 기다리기.
+ * 통과하면 서버가 acceptedAt 을 붙이고, 마감·대수 한도에 걸리면 문서를 지운다.
+ * true = 통과(또는 확인 못 함), false = 서버가 거절해 지움.
+ */
+export async function confirmReservationAccepted(id: string, timeoutMs = 15000): Promise<boolean> {
+  const started = Date.now();
+  let wait = 700;
+  while (Date.now() - started < timeoutMs) {
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    wait = Math.min(1500, wait + 200);
+    try {
+      const snap = await getDoc(doc(db, 'reservations', id));
+      if (!snap.exists()) return false;
+      if (typeof snap.data()?.acceptedAt === 'string') return true;
+    } catch {
+      // 읽기 권한·네트워크 문제는 판단하지 않는다 (서버가 마지막에 다시 본다)
+      return true;
+    }
+  }
+  return true;
 }
 
 /**
@@ -404,12 +421,7 @@ export async function submitReservation(
   await ensureAnonymousAuth();
   const timeCheck = checkBookingTimes(search);
   if (!timeCheck.ok) throw new Error(timeCheck.message);
-  await assertBookingAllowed(
-    companyId,
-    search.departureDate,
-    search.arrivalDate,
-    search.departureTime
-  );
+  await assertBookingAllowed(companyId, search);
   await assertHourlyCapacityAvailable(
     companyId,
     search.departureDate,

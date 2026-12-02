@@ -21,6 +21,7 @@ import { displayCompanyName } from '../utils/display';
 import {
   ensureAnonymousAuth,
   submitReservation,
+  confirmReservationAccepted,
   subscribeReservation,
   updateReservationHeardFrom,
   type BookingForm,
@@ -29,7 +30,8 @@ import { trackAppointmentScheduled, trackPurchaseOnce } from '../lib/analytics';
 import { reportError } from '../lib/errorReport';
 import { fetchCompanyById, patchCompanyInSessionCache } from '../lib/companies';
 import { assertHourlyCapacityAvailable } from '../lib/hourlyCapacityFirestore';
-import { bookingPolicyMessage, checkBookingPolicy } from '../utils/bookingPolicy';
+import { bookingPolicyMessage, checkCompanyForSearch } from '../utils/bookingPolicy';
+import { capacityBlockNote } from '../lib/capacityCheck';
 import {
   arrivalForNewDeparture,
   bookingWindowMessage,
@@ -798,15 +800,8 @@ export default function BookingModal({
         return;
       }
 
-      const localCheck = checkBookingPolicy(
-        payload.departureDate,
-        payload.arrivalDate,
-        latestCompany.isOpen !== false,
-        latestCompany.blockedDates ?? [],
-        latestCompany.sameDayBookingBlocked === true,
-        latestCompany.bookingLeadHours ?? 0,
-        payload.departureTime
-      );
+      // 실내·야외 따로 막은 날 · 날짜 마감(터미널·시간대·출고)까지 — 서버와 같은 기준
+      const localCheck = checkCompanyForSearch(latestCompany, payload);
       if (!localCheck.allowed) {
         setError(bookingPolicyMessage(localCheck, payload.departureDate, payload.arrivalDate));
         return;
@@ -828,6 +823,15 @@ export default function BookingModal({
           capErr instanceof Error ? capErr.message : '해당 시간대 예약이 마감되었습니다.';
         setSoldOut(true);
         setSoldOutDetail(detail);
+        setError('');
+        return;
+      }
+
+      // 하루 대수 · 동시 주차 대수 — 넘치면 서버가 접수를 지우므로 먼저 막는다
+      const capacityNote = await capacityBlockNote(latestCompany, payload);
+      if (capacityNote) {
+        setSoldOut(true);
+        setSoldOutDetail(`${capacityNote}이에요.`);
         setError('');
         return;
       }
@@ -854,6 +858,15 @@ export default function BookingModal({
           ...(opts.payOnline ? { payOnline: true } : {}),
         }
       );
+      // 서버가 마감·대수 한도로 거절하면 문서를 지운다 — 「완료」 전에 확인
+      const accepted = await confirmReservationAccepted(id);
+      if (!accepted) {
+        trackBookingStep('fail', { companyId: company.id });
+        setSoldOut(true);
+        setSoldOutDetail('방금 자리가 찼거나 업체가 마감해서 접수되지 않았어요. 결제·포인트는 처리되지 않았어요.');
+        setError('');
+        return;
+      }
       trackAppointmentScheduled();
       trackBookingStep('done', { companyId: company.id });
       trackPurchaseOnce({
@@ -959,7 +972,7 @@ export default function BookingModal({
           className="h-full w-full max-w-lg overflow-y-auto bg-white px-6 pt-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-left"
         >
           <h2 id="booking-soldout-title" className="text-xl font-bold text-ink">
-            만차입니다
+            마감됐어요
           </h2>
           <p className="mt-2 text-sm font-medium leading-relaxed text-muted">
             {displayCompanyName(company.name)} ·{' '}

@@ -1,6 +1,6 @@
 import type { CompanyReviewSnapshot } from '../lib/reviews';
 import type { BookingSearch, Company, Terminal } from '../types';
-import { checkCompanyForSearch } from './bookingPolicy';
+import { bookingPolicyNote, checkCompanyForSearch } from './bookingPolicy';
 import { companyMatchesSearch, companyValetFee } from './parkingType';
 import { companyDropFee, findParkingProduct } from './parkingProducts';
 import { calculatePrice, checkIsNightSurcharge, getParkingDayCount, isGayuCompany, applyAffiliateCustomerDiscount } from './pricing';
@@ -109,9 +109,7 @@ export function priceCompaniesForSearch(
         company,
         price: calculateComparePrice(company, search, affiliateDiscountWon),
         soldOut: !check.allowed,
-        ...(!check.allowed && check.reason === 'lead'
-          ? { soldOutNote: `입고 ${check.leadHours}시간 전 마감` }
-          : {}),
+        ...(!check.allowed ? { soldOutNote: bookingPolicyNote(check) } : {}),
       };
     });
 }

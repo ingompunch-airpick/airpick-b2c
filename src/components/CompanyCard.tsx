@@ -33,7 +33,7 @@ export default function CompanyCard({
   affiliateDiscountWon?: number;
 }) {
   const name = displayCompanyName(company.name);
-  const soldOutLabel = soldOutNote ? '예약 마감' : '만차';
+  const soldOutLabel = '마감';
   const thumbSrc = companyThumbnailUrl(
     companyCardPhotoUrl(company, company.supports_indoor !== false),
     128

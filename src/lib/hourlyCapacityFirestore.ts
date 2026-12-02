@@ -11,7 +11,7 @@ import {
 /** 와와 계열 — 문서 companyId 별칭 합산 (B2B와 동일) */
 const WAWA_FIRESTORE_COMPANY_IDS = ['wawa', 'wawa_valet', '와와', '와와발렛'];
 
-function expandCompanyIds(companyId: string): string[] {
+export function expandCompanyIds(companyId: string): string[] {
   const norm = companyId.trim().toLowerCase();
   if (!norm) return [];
   if (norm === 'wawa' || norm === 'wawa_valet') {
@@ -39,6 +39,23 @@ function normalizeDateYmd(raw: string): string {
  * (transaction / increment) 해서 1건만 성공하게 하고, B2C는 그 결과를 따르게 할 것.
  * 지금은 읽기 선검사 + B2B 생성 후 enforceParkingCapacityOnCreate 거절에 의존한다.
  */
+/** 그날 입고 대수 합 (취소 제외) — capacity 문서 total. 하루 대수 한도 검사용 */
+export async function fetchDayIntakeTotal(companyId: string, date: string): Promise<number> {
+  const ids = expandCompanyIds(companyId);
+  const ymd = normalizeDateYmd(date);
+  if (!ids.length || !ymd) return 0;
+  const snaps = await Promise.all(ids.map((id) => getDoc(doc(db, 'capacity', `${id}__${ymd}`))));
+  let total = 0;
+  for (const snap of snaps) {
+    if (!snap.exists()) continue;
+    const data = snap.data() as { total?: unknown; hours?: Record<string, unknown> };
+    const t = Number(data.total);
+    if (Number.isFinite(t)) total += t;
+    else total += Object.values(data.hours ?? {}).reduce<number>((sum, v) => sum + (Number(v) || 0), 0);
+  }
+  return total;
+}
+
 async function fetchCapacityHours(
   companyId: string,
   date: string

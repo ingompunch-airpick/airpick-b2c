@@ -9,6 +9,7 @@ import {
   type CompanyReviewSnapshot,
 } from '../lib/reviews';
 import type { BookingSearch, Company, CompareSortMode } from '../types';
+import { applyCapacityBlocks, useCapacityBlocks } from '../lib/capacityCheck';
 import {
   buildPartnerPriceList,
   buildPartnerRatingList,
@@ -118,7 +119,8 @@ export default function ComparePage({
     () => buildPartnerRatingList(partners, compareSearch, reviewSnapshots, affiliateDiscountWon),
     [partners, compareSearch, reviewSnapshots, affiliateDiscountWon]
   );
-  const list = sortMode === 'price' ? priceList : ratingList;
+  const capacityBlocks = useCapacityBlocks(partners, compareSearch);
+  const list = applyCapacityBlocks(sortMode === 'price' ? priceList : ratingList, capacityBlocks);
   const totalCount = list.length;
 
   const partnerIds = useMemo(

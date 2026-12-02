@@ -118,6 +118,19 @@ export interface Company {
   hourlyCapEnabled?: boolean;
   /** 시간당 최대 대수 1–999. hourlyCapEnabled일 때만 */
   maxCarsPerHour?: number;
+  /** 실내·야외 따로 막은 입고일 (B2B 날짜 마감). 있으면 blockedDates 대신 이것을 본다 */
+  blockedDatesIndoor?: string[];
+  blockedDatesOutdoor?: string[];
+  /** 날짜·터미널·시간대·입고/출고별 마감 (B2B 날짜 마감) */
+  scheduleBlocks?: ScheduleBlockRule[];
+  /** 하루 입고 대수 제한 */
+  dailyIntakeCapEnabled?: boolean;
+  maxCarsPerDay?: number;
+  /** 동시 주차 대수 제한 — 실내·야외 값이 있으면 따로 센다 */
+  parkingCapEnabled?: boolean;
+  maxParkedCars?: number;
+  maxParkedCarsIndoor?: number;
+  maxParkedCarsOutdoor?: number;
   sharesParkingLocation?: boolean;
   sharesPhotos?: boolean;
   sharesInsurance?: boolean;
@@ -278,6 +291,16 @@ export interface ParkingDistanceEntry {
 export type CompanyParkingDistances = Partial<Record<Terminal, ParkingDistanceEntry>>;
 
 export type CompareSortMode = 'price' | 'rating';
+
+/** B2B 「날짜 마감」 한 줄 — 서버 functions/scheduleBlock.ts 와 같은 모양 */
+export interface ScheduleBlockRule {
+  leg: 'intake' | 'exit';
+  /** all · T1 · T2 */
+  terminal: string;
+  date: string;
+  startTime?: string;
+  endTime?: string;
+}
 
 export interface BookingSearch {
   departureDate: string;

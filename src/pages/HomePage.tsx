@@ -56,6 +56,7 @@ import {
 } from '../utils/parkingProducts';
 import { getParkingDayCount } from '../utils/pricing';
 import { fetchReservationById } from '../lib/reservations';
+import { applyCapacityBlocks, useCapacityBlocks } from '../lib/capacityCheck';
 import {
   fetchReviewSnapshotsByCompanyIds,
   type CompanyReviewSnapshot,
@@ -232,9 +233,16 @@ export default function HomePage({
     return rows;
   }, [search, usedReservations]);
 
-  const priced = useMemo(
+  const pricedRaw = useMemo(
     () => priceCompanies(companies, search, affiliateDiscountWon),
     [affiliateDiscountWon, companies, search]
+  );
+  // 대수 한도(시간당·하루·동시 주차) 마감은 집계 문서로 따로 읽어 덧씌운다
+  const listedCompanies = useMemo(() => pricedRaw.map((item) => item.company), [pricedRaw]);
+  const capacityBlocks = useCapacityBlocks(listedCompanies, search);
+  const priced = useMemo(
+    () => applyCapacityBlocks(pricedRaw, capacityBlocks),
+    [pricedRaw, capacityBlocks]
   );
 
   const pricedIds = priced.map((item) => item.company.id).join('|');

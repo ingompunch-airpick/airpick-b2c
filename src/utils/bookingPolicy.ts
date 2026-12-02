@@ -1,4 +1,6 @@
 import { formatDateDisplay, todayYmd } from './dates';
+import type { ScheduleBlockRule } from '../types';
+import { matchScheduleBlock, scheduleBlockShortNote } from './scheduleBlock';
 
 /**
  * 입고일~출고일 사이 모든 날짜 (YYYY-MM-DD, 로컬 기준).
@@ -34,7 +36,11 @@ export type BookingPolicyCheck =
   | { allowed: false; reason: 'closed' }
   | { allowed: false; reason: 'same_day' }
   | { allowed: false; reason: 'lead'; leadHours: number }
-  | { allowed: false; reason: 'blocked'; blockedDates: string[] };
+  | { allowed: false; reason: 'blocked'; blockedDates: string[] }
+  /** B2B 날짜 마감 — 날짜·터미널·시간대·입고/출고 */
+  | { allowed: false; reason: 'schedule'; rule: ScheduleBlockRule }
+  /** 대수 한도(시간당·하루·동시 주차) — 집계 문서로 미리 본 것 */
+  | { allowed: false; reason: 'capacity'; note: string };
 
 /** B2B `bookingLeadHours` — 0~24 정수, 그 밖은 0(마감 없음). 서버(functions/bookingPolicy)와 같게 */
 export function normalizeBookingLeadHours(value: unknown): number {
@@ -120,6 +126,14 @@ export function bookingPolicyMessage(
     return `이 업체는 입고 ${check.leadHours}시간 전에 예약을 마감합니다. 다른 업체를 선택하거나 업체로 문의해 주세요.`;
   }
 
+  if (check.reason === 'schedule') {
+    return `${scheduleBlockShortNote(check.rule)}이라 이 일정으로는 예약할 수 없어요. 시간을 바꾸거나 다른 업체를 골라 주세요.`;
+  }
+
+  if (check.reason === 'capacity') {
+    return `${check.note}이라 이 일정으로는 예약할 수 없어요. 다른 업체를 골라 주세요.`;
+  }
+
   const dep = formatDateDisplay(departureDate);
   return `선택하신 입고일(${dep})은 예약이 마감된 날짜입니다.`;
 }
@@ -127,22 +141,75 @@ export function bookingPolicyMessage(
 type PolicyCompany = {
   isOpen?: boolean;
   blockedDates?: string[];
+  blockedDatesIndoor?: string[];
+  blockedDatesOutdoor?: string[];
+  scheduleBlocks?: ScheduleBlockRule[];
   sameDayBookingBlocked?: boolean;
   bookingLeadHours?: number;
 };
-type PolicySearch = { departureDate: string; arrivalDate: string; departureTime?: string };
+type PolicySearch = {
+  departureDate: string;
+  arrivalDate: string;
+  departureTime?: string;
+  arrivalTime?: string;
+  terminal?: string;
+  arrivalTerminal?: string;
+  /** 없으면 실내로 본다 */
+  isIndoor?: boolean;
+};
 
-/** 검색 일정 기준 업체 접수 규칙 검사 */
+/**
+ * 실내·야외 따로 막은 날 — 서버 bookingPolicy.sideClosed 와 같다.
+ * 따로 막은 값이 있으면 그쪽만, 없으면 예전 blockedDates.
+ */
+export function sideBlockedDates(company: PolicyCompany, isIndoor: boolean): string[] {
+  const split = Array.isArray(company.blockedDatesIndoor) || Array.isArray(company.blockedDatesOutdoor);
+  if (!split) return company.blockedDates ?? [];
+  return (isIndoor ? company.blockedDatesIndoor : company.blockedDatesOutdoor) ?? [];
+}
+
+/** 검색 일정 기준 업체 접수 규칙 검사 (대수 한도는 따로 — lib/capacityCheck) */
 export function checkCompanyForSearch(company: PolicyCompany, search: PolicySearch): BookingPolicyCheck {
-  return checkBookingPolicy(
+  const base = checkBookingPolicy(
     search.departureDate,
     search.arrivalDate,
     company.isOpen !== false,
-    company.blockedDates ?? [],
+    sideBlockedDates(company, search.isIndoor !== false),
     company.sameDayBookingBlocked === true,
     company.bookingLeadHours ?? 0,
     search.departureTime ?? ''
   );
+  if (!base.allowed) return base;
+  const rule = matchScheduleBlock(company.scheduleBlocks, {
+    departureDate: search.departureDate,
+    departureTime: search.departureTime,
+    departureTerminal: search.terminal,
+    arrivalDate: search.arrivalDate,
+    arrivalTime: search.arrivalTime,
+    arrivalTerminal: search.arrivalTerminal ?? search.terminal,
+  });
+  if (rule) return { allowed: false, reason: 'schedule', rule };
+  return base;
+}
+
+/** 목록 카드 한 줄 — 「○○이라 지금은 예약할 수 없어요」 앞부분 */
+export function bookingPolicyNote(check: Exclude<BookingPolicyCheck, { allowed: true }>): string {
+  switch (check.reason) {
+    case 'closed':
+      return '예약 중단';
+    case 'same_day':
+      return '당일 입고 마감';
+    case 'lead':
+      return `입고 ${check.leadHours}시간 전 마감`;
+    case 'blocked': {
+      const d = check.blockedDates[0] || '';
+      return d ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))} 입고 마감` : '입고일 마감';
+    }
+    case 'schedule':
+      return scheduleBlockShortNote(check.rule);
+    case 'capacity':
+      return check.note;
+  }
 }
 
 /** 비교 목록 · 검색 일정 기준 예약 불가(만차·마감) */
