@@ -1100,7 +1100,7 @@ export default function BookingModal({
             </div>
             <div className="flex items-center justify-between gap-4">
               <dt className="text-[14px] font-semibold text-muted">차량번호</dt>
-              <dd className="text-sm font-bold text-ink">{form.carNumber}</dd>
+              <dd className="text-sm font-bold text-ink" data-clarity-mask="True">{form.carNumber}</dd>
             </div>
             {faceToFaceApplied && (
               <div className="flex items-center justify-between gap-4">
@@ -1345,15 +1345,15 @@ export default function BookingModal({
             </div>
             <div className="flex items-center justify-between gap-4">
               <dt className="text-[14px] font-semibold text-muted">이름</dt>
-              <dd className="text-sm font-bold text-ink text-right">{form.userName}</dd>
+              <dd className="text-sm font-bold text-ink text-right" data-clarity-mask="True">{form.userName}</dd>
             </div>
             <div className="flex items-center justify-between gap-4">
               <dt className="text-[14px] font-semibold text-muted">연락처</dt>
-              <dd className="text-sm font-bold text-ink text-right">{form.phone}</dd>
+              <dd className="text-sm font-bold text-ink text-right" data-clarity-mask="True">{form.phone}</dd>
             </div>
             <div className="flex items-center justify-between gap-4">
               <dt className="text-[14px] font-semibold text-muted">차량</dt>
-              <dd className="text-sm font-bold text-ink text-right">
+              <dd className="text-sm font-bold text-ink text-right" data-clarity-mask="True">
                 {form.carModel} · {form.carNumber}
               </dd>
             </div>
@@ -1755,7 +1755,7 @@ export default function BookingModal({
           >
             <div className="md:hidden">{summaryCard}</div>
 
-            <section className="rounded-2xl bg-white p-4 ring-1 ring-[#0f1a2e]/8">
+            <section className="rounded-2xl bg-white p-4 ring-1 ring-[#0f1a2e]/8" data-clarity-mask="True">
               <SectionHead>개인 정보</SectionHead>
               <div className="space-y-3">
                 <label className="block">
@@ -1872,7 +1872,7 @@ export default function BookingModal({
               </div>
             </section>
 
-            <section className="rounded-2xl bg-white p-4 ring-1 ring-[#0f1a2e]/8">
+            <section className="rounded-2xl bg-white p-4 ring-1 ring-[#0f1a2e]/8" data-clarity-mask="True">
               <SectionHead>차량 정보</SectionHead>
               <div className="space-y-3">
                 <label className="block">

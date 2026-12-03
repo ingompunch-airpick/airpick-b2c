@@ -118,6 +118,7 @@ export default function TripStatusCard({
 
   return (
     <section
+      data-clarity-mask="True"
       aria-label="지금 여행"
       className="relative rounded-[24px] bg-white p-5 shadow-[0_10px_30px_rgba(15,26,46,0.10)]"
     >

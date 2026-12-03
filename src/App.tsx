@@ -64,7 +64,8 @@ import {
   syncUrlToTab,
   tabFromPathname,
 } from './utils/appPath';
-import { captureAcquisitionFromLocation } from './utils/acquisition';
+import { captureAcquisitionFromLocation, peekAcquisition } from './utils/acquisition';
+import { claritySet } from './lib/clarity';
 import { recordB2cShortPathVisit } from './lib/shortPathStats';
 import { syncInternalFlagFromSearch } from './utils/internalDevice';
 import {
@@ -469,6 +470,7 @@ export default function App() {
     if (!isSeoDocumentPath(path)) {
       void recordB2cShortPathVisit(path, search, { allowOrganic: true });
       captureAcquisitionFromLocation(path, search, { allowOrganic: true });
+      claritySet('source', peekAcquisition()?.source);
     }
     if (!isSeoDocumentPath(path) && tabFromPathname(path) == null) {
       syncUrlToTab('home', 'replace');

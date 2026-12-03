@@ -409,7 +409,7 @@ export default function ReservationCard({
               {displayCompanyName(reservation.companyName)}
             </h3>
             {showVehicle ? (
-              <p className="mt-0.5 text-[13px] font-medium text-muted">
+              <p className="mt-0.5 text-[13px] font-medium text-muted" data-clarity-mask="True">
                 {reservation.carNumber} · {reservation.carModel}
               </p>
             ) : null}
@@ -517,7 +517,7 @@ export default function ReservationCard({
             {displayCompanyName(reservation.companyName)}
           </h3>
           {showVehicle ? (
-            <p className="mt-0.5 text-[13px] font-medium text-muted">
+            <p className="mt-0.5 text-[13px] font-medium text-muted" data-clarity-mask="True">
               {reservation.carNumber} · {reservation.carModel}
             </p>
           ) : null}

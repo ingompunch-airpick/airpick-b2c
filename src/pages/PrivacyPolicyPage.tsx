@@ -13,7 +13,7 @@ const COLLECTED_ITEMS = [
   '카카오 회원: 회원 식별자, 닉네임, 저장한 이름·휴대폰번호·차량 정보, 광고 수신 동의 여부',
   '포인트 잔액과 적립·사용·회수 내역(카카오 회원)',
   '후기: 별점, 글, 사진(작성 시 · 이름과 차량번호는 일부를 가려 공개)',
-  '서비스 이용 기록, 접속 로그, 쿠키(자동 수집될 수 있음 · Google Analytics, OpenAI 광고 측정 픽셀)',
+  '서비스 이용 기록, 접속 로그, 쿠키, 화면 이용 기록(자동 수집될 수 있음 · Google Analytics, OpenAI 광고 측정 픽셀, 2026-12-04부터 Microsoft Clarity — 이름·연락처·차량번호는 가림)',
 ];
 
 export default function PrivacyPolicyPage({ onBack }: { onBack: () => void }) {

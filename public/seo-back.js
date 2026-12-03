@@ -227,3 +227,16 @@
     /* 기록 실패는 화면에 영향 없음 */
   }
 })();
+
+/** 화면 이용 분석(Microsoft Clarity) — 위에서 유입을 남긴 뒤 불러야 처음 경로가 태그로 붙는다 */
+(function () {
+  try {
+    if (document.querySelector('script[src="/clarity.js"]')) return;
+    var s = document.createElement('script');
+    s.src = '/clarity.js';
+    s.async = true;
+    document.head.appendChild(s);
+  } catch (_) {
+    /* 분석 도구가 막혀도 화면에는 영향 없음 */
+  }
+})();

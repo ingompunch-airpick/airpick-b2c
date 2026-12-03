@@ -83,7 +83,7 @@ export default function ReceiptPage({ reservationId }: { reservationId: string }
   const receiptNo = receipt.id;
 
   return (
-    <div className="min-h-dvh bg-neutral-100 px-4 py-6 print:bg-white print:p-0">
+    <div className="min-h-dvh bg-neutral-100 px-4 py-6 print:bg-white print:p-0" data-clarity-mask="True">
       <div className="receipt-sheet mx-auto max-w-lg bg-white p-6 shadow-md print:max-w-none print:shadow-none">
         <div className="border-b-2 border-neutral-800 pb-4 text-center">
           <p className="text-[13px] font-semibold tracking-wide text-neutral-500">차량보관증</p>

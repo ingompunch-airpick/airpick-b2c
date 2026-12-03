@@ -750,7 +750,7 @@ export default function MyPage({
   };
 
   return (
-    <div className="space-y-5 pb-8">
+    <div className="space-y-5 pb-8" data-clarity-mask="True">
       {member ? (
         <div className="pt-3">
           <div

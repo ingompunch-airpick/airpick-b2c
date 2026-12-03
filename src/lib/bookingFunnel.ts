@@ -8,6 +8,7 @@
 import { peekAcquisition, peekLastAcquisition } from '../utils/acquisition';
 import type { BookingFieldKey } from '../utils/bookingFormCheck';
 import { isInternalDevice } from '../utils/internalDevice';
+import { clarityEvent } from './clarity';
 
 export type BookingFunnelStep = 'open' | 'invalid' | 'confirm' | 'done' | 'fail';
 
@@ -17,6 +18,8 @@ export function trackBookingStep(
 ): void {
   if (typeof window === 'undefined' || import.meta.env.DEV) return;
   if (isInternalDevice()) return;
+  // Clarity: 이 단계까지 간 녹화만 골라 보기 (예: booking_confirm 후 나간 사람)
+  clarityEvent(`booking_${step}`);
   const fields = (opts.fields ?? []).slice(0, 8);
   // 같은 탭에서 같은 단계를 여러 번 세지 않는다 (틀린 칸 조합이 바뀌면 따로 센다)
   const onceKey = `b2c.funnel.${step}.${opts.companyId ?? ''}.${fields.join(',')}`;

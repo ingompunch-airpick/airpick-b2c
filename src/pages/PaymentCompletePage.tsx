@@ -234,7 +234,7 @@ export default function PaymentCompletePage({
   }
 
   return (
-    <div className="mx-auto flex min-h-[70dvh] max-w-lg flex-col px-5 pb-24 pt-8">
+    <div className="mx-auto flex min-h-[70dvh] max-w-lg flex-col px-5 pb-24 pt-8" data-clarity-mask="True">
       <div className="flex flex-1 flex-col items-center text-center">
         <div
           className={
