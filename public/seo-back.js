@@ -116,7 +116,13 @@
     }
     var refHost = '';
     try {
-      refHost = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : '';
+      // 안드로이드 구글 앱: android-app://com.google.android.googlequicksearchbox/ (옛 크롬은 hostname 이 비어 옴)
+      var androidApp = /^android-app:\/\/([a-z0-9._-]+)/i.exec(document.referrer || '');
+      refHost = androidApp
+        ? androidApp[1].toLowerCase()
+        : document.referrer
+          ? new URL(document.referrer).hostname.toLowerCase()
+          : '';
     } catch (_) {
       refHost = '';
     }
@@ -155,6 +161,7 @@
       if (hostIs(h, 'blog.naver.com')) return 'naver_blog';
       if (hostIs(h, 'cafe.naver.com')) return 'naver_cafe';
       if (hostIs(h, 'gemini.google.com')) return 'gemini';
+      if (h === 'com.google.android.googlequicksearchbox') return 'google';
       if (hostIs(h, 'google.com') || /^(www\.)?google\.[a-z.]+$/.test(h)) return 'google';
       if (hostIs(h, 'chatgpt.com') || hostIs(h, 'chat.openai.com')) return 'chatgpt';
       if (hostIs(h, 'perplexity.ai')) return 'perplexity';
@@ -172,6 +179,8 @@
     var source = oppref ? 'chatgpt_ad' : srcParam || utm || naverAd || organic(refHost);
     var medium = oppref ? 'cpc' : srcParam ? 'src' : utm ? 'utm' : naverAd ? 'naver_ad' : 'referrer';
     if (!source && /KAKAOTALK/.test(navigator.userAgent || '')) source = 'kakao';
+    // 아이폰 구글 앱 안 브라우저 — referrer 없이 오는 경우가 많다
+    if (!source && /\bGSA\//.test(navigator.userAgent || '')) source = 'google';
     if (!source) return; // 주소를 직접 쳤거나 즐겨찾기 — 세지 않음
 
     var now = Date.now();

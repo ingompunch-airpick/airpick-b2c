@@ -132,9 +132,15 @@ function withExpiry(hit: Omit<AcquisitionHit, 'expiresAt'> & { expiresAt?: strin
   return { ...hit, capturedAt, expiresAt };
 }
 
+/** 안드로이드 구글 앱은 referrer 가 android-app://com.google.android.googlequicksearchbox/ 로 온다 */
+const GOOGLE_APP_PACKAGE = 'com.google.android.googlequicksearchbox';
+
 function parseReferrerHost(referrer: string, pageHost: string): string {
   const raw = (referrer || '').trim();
   if (!raw) return 'direct';
+  // 옛 크롬은 android-app:// 주소에서 hostname 을 비워 준다 → 패키지 이름을 직접 꺼낸다
+  const androidApp = raw.match(/^android-app:\/\/([a-z0-9._-]+)/i);
+  if (androidApp) return androidApp[1].toLowerCase();
   try {
     const url = new URL(raw);
     const host = url.hostname.toLowerCase();
@@ -154,6 +160,8 @@ function detectInApp(ua: string): string {
   if (ua.includes('Instagram')) return 'Instagram';
   if (ua.includes('FBAN') || ua.includes('FBAV')) return 'Facebook';
   if (ua.includes('Line/')) return 'Line';
+  // 아이폰 구글 앱 안 브라우저 (referrer 를 안 남길 때가 많다)
+  if (/\bGSA\//.test(ua)) return 'GoogleApp';
   return '';
 }
 
@@ -174,7 +182,12 @@ function hostLooksLike(host: string, needle: string): boolean {
 }
 
 function hostIsGoogle(host: string): boolean {
-  return host === 'google.com' || host.endsWith('.google.com') || /^(www\.)?google\.[a-z.]+$/i.test(host);
+  return (
+    host === GOOGLE_APP_PACKAGE ||
+    host === 'google.com' ||
+    host.endsWith('.google.com') ||
+    /^(www\.)?google\.[a-z.]+$/i.test(host)
+  );
 }
 
 /**
@@ -223,6 +236,7 @@ export function classifyOrganicSource(opts: {
   if (hostLooksLike(host, 'copilot.microsoft.com')) return 'copilot';
   if (hostLooksLike(host, 'youtube.com') || host === 'youtu.be') return 'youtube';
   if (inApp === 'KAKAOTALK' || host.includes('kakao')) return 'kakao';
+  if (inApp === 'GoogleApp' && (!host || host === 'direct')) return 'google';
   if (!host || host === 'direct') return 'direct';
   return normalizeSource(`ref_${host.replace(/\./g, '_')}`) || 'direct';
 }
