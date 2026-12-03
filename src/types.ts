@@ -169,6 +169,8 @@ export interface Company {
   externalBookingUrl?: string;
   /** B2B 픽업지 안내 (고객 만남 장소) */
   pickupLocation?: string;
+  /** 업체 서비스 기준표 (입점 계약 링크에서 업체가 쓴 내용, 업체 제공 정보) */
+  serviceStandard?: import('./utils/serviceStandard').ServiceStandardView;
   /**
    * 파트너 홈 이용방법 steps
    * companies/{id}.partnerHomepage.config.steps

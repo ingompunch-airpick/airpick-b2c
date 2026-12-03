@@ -1,3 +1,4 @@
+import { parseServiceStandard } from '../utils/serviceStandard';
 import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
 import { db } from '../firebase';
 import type { Company } from '../types';
@@ -169,6 +170,7 @@ function normalizeCompany(id: string, data: Record<string, unknown>): Company | 
     listingApproved: data.listingApproved !== false,
     externalBookingUrl: data.externalBookingUrl ? String(data.externalBookingUrl) : undefined,
     pickupLocation: parseCompanyPickupLocation(data),
+    serviceStandard: parseServiceStandard(data.serviceStandard),
     usageSteps: (() => {
       const steps = parsePartnerHomepageUsageSteps(data);
       return steps.length > 0 ? steps : undefined;

@@ -2,6 +2,7 @@ import { Car, Clock, KeyRound, MapPin, Phone, Receipt, Shield, Star, X } from 'l
 import { useEffect, useState } from 'react';
 import AffiliatePrice from './AffiliatePrice';
 import AirportSavingsLine from './AirportSavingsLine';
+import CompanyServiceStandard from './CompanyServiceStandard';
 import CompanyVerificationDocuments from './CompanyVerificationDocuments';
 import ParkingMapPinPreview from './ParkingMapPinPreview';
 import { pickupPin } from '../data/pickupPins';
@@ -38,6 +39,7 @@ import { displayCoverageLimitText } from '../utils/insurance';
 import { displayInsuranceLabel } from '../utils/trust';
 import { shouldShowInsuranceBadge } from '../utils/trustDisplay';
 import { cn } from '../utils/cn';
+import { serviceStandardHasMeetingPlace } from '../utils/serviceStandard';
 import { APP_CONFIG } from '../constants/appConfig';
 import { AIRPICK_CARE, PRICE_INCLUSION } from '../constants/marketing';
 import { isPaymentStepVisible } from '../lib/paymentMode';
@@ -581,12 +583,15 @@ export default function CompanyDetailSheet({
               ))}
             </ol>
             {company.pickupLocation?.trim() &&
-            !(company.usageSteps && company.usageSteps.length > 0) ? (
+            !(company.usageSteps && company.usageSteps.length > 0) &&
+            !serviceStandardHasMeetingPlace(company.serviceStandard) ? (
               <p className="text-[13px] font-medium leading-relaxed text-muted">
                 인계 · {company.pickupLocation.trim()}
               </p>
             ) : null}
           </section>
+
+          {company.serviceStandard ? <CompanyServiceStandard view={company.serviceStandard} /> : null}
 
           <section className="mt-4 space-y-2 rounded-2xl bg-sky-bg p-4 ring-1 ring-sky-border/60">
             <p className="text-[13px] font-bold text-brand">업체 정보</p>
