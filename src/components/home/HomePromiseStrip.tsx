@@ -18,6 +18,11 @@ export default function HomePromiseStrip() {
             <img src="/brand-mark-gold.png?v=10" alt="" width={20} height={20} className="h-5 w-5 shrink-0 object-contain" draggable={false} />
             {AIRPICK_CARE.name}
           </h2>
+          {/* 입점 기준을 손님에게도 보여 주는 한 줄 (대표 결정 12-03) — 다른 업체 비방처럼 읽히지 않게 긍정형 */}
+          <p className="mt-1 break-keep text-[13px] font-semibold leading-snug text-[#0f1a2e]/70 md:text-[14px]">
+            {AIRPICK_CARE.gate}
+            <span className="hidden md:inline"> · {AIRPICK_CARE.gateDetail}</span>
+          </p>
         </div>
         <a
           href={AIRPICK_CARE.href}

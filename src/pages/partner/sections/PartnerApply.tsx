@@ -81,7 +81,7 @@ export function PartnerApply() {
               아니면 플랫폼에 먼저 올라오실 건가요?
             </>
           }
-          description="먼저 입점할수록 더 좋은 조건으로 함께 성장합니다. 상담은 무료입니다."
+          description="사업자·보험·주차장·CCTV 기준에 못 미치는 업체는 입점할 수 없습니다. 기준을 갖췄다면, 먼저 입점할수록 더 좋은 조건으로 함께 성장합니다. 상담은 무료입니다."
         />
 
         <div className="mx-auto grid max-w-4xl gap-8 lg:grid-cols-[1.1fr_0.9fr]">
