@@ -1,18 +1,28 @@
 import * as PortOne from '@portone/browser-sdk/v2';
+import { APP_CONFIG } from '../constants/appConfig';
 
 /** 결제 채널: 포트원 → 토스페이먼츠만 (이니시스·KPN 폐기) */
 const DEFAULT_ORDER_NAME = '에어픽 공항주차 예약';
 
+/**
+ * 지금 모드에 맞는 채널 키 — live 면 실연동 채널, 그 밖엔 테스트 채널.
+ * 실연동 키를 미리 넣어 둬도 paymentMode 를 live 로 바꾸기 전엔 쓰지 않는다(시험 결제로 진짜 돈이 빠지지 않게).
+ */
+function modeChannelKey(): string {
+  const key =
+    APP_CONFIG.paymentMode === 'live'
+      ? import.meta.env.VITE_PORTONE_CHANNEL_KEY_TOSS_LIVE
+      : import.meta.env.VITE_PORTONE_CHANNEL_KEY_TOSS;
+  return key?.trim() ?? '';
+}
+
 export function isPortoneEnabled(): boolean {
   if (import.meta.env.VITE_PORTONE_ENABLED !== 'true') return false;
-  return Boolean(
-    import.meta.env.VITE_PORTONE_STORE_ID?.trim() &&
-      import.meta.env.VITE_PORTONE_CHANNEL_KEY_TOSS?.trim()
-  );
+  return Boolean(import.meta.env.VITE_PORTONE_STORE_ID?.trim() && modeChannelKey());
 }
 
 function channelKey(): string {
-  const trimmed = import.meta.env.VITE_PORTONE_CHANNEL_KEY_TOSS?.trim() ?? '';
+  const trimmed = modeChannelKey();
   if (!trimmed) throw new Error('PortOne 채널키가 없습니다.');
   return trimmed;
 }

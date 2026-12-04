@@ -43,6 +43,8 @@ jobs:
           VITE_PORTONE_ENABLED: 'true'
           VITE_PORTONE_STORE_ID: store-010b2a7d-5680-414d-916f-a2119bebde6e
           VITE_PORTONE_CHANNEL_KEY_TOSS: channel-key-048e205a-6a44-4c31-b746-717b4881eff7
+          # 실연동 채널(토스 MID im_xnoh5bq0pi) — APP_CONFIG.paymentMode 가 live 일 때만 씀
+          VITE_PORTONE_CHANNEL_KEY_TOSS_LIVE: channel-key-c374249a-5dee-4fd3-87d2-d32f2e552dcf
         run: npm run build
 
       # 배포 전 라이브 사이트맵을 저장해 두고, 배포 후 바뀐 URL만 IndexNow 로 알린다 (실패해도 배포는 계속)
