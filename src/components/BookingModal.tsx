@@ -649,7 +649,7 @@ export default function BookingModal({
       return;
     }
     if (isLivePaymentFlow(company.id)) {
-      // 결제창을 닫았다 다시 누르면 같은 예약(15분 안)으로 다시 결제 — 예약을 또 만들지 않는다
+      // 결제창을 닫았다 다시 누르면 같은 예약(결제 대기 시간 안)으로 다시 결제 — 예약을 또 만들지 않는다
       const held = onlineReservationRef.current;
       if (held) {
         setPaying(true);
@@ -704,7 +704,7 @@ export default function BookingModal({
   };
 
   /**
-   * 실결제 — 예약(결제 대기 15분)이 만들어진 뒤 서버가 정한 금액으로 결제창을 연다.
+   * 실결제 — 예약(결제 대기)이 만들어진 뒤 서버가 정한 금액으로 결제창을 연다.
    * 결제 확인·확정은 완료 화면과 서버(웹훅)가 한다.
    */
   const startOnlinePayment = async (reservationId: string, bookingNo: string) => {
@@ -911,7 +911,7 @@ export default function BookingModal({
         resultLine = formatMarketingResultLine(true, new Date().toISOString());
       }
       if (opts.payOnline) {
-        // 결제창 → 완료 화면에서 확정. 실패해도 15분 안엔 같은 예약으로 다시 결제할 수 있다
+        // 결제창 → 완료 화면에서 확정. 실패해도 결제 대기 시간 안엔 같은 예약으로 다시 결제할 수 있다
         onlineReservationRef.current = { id, bookingNo };
         setPaying(true);
         try {

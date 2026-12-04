@@ -1,5 +1,6 @@
 import { RESERVATION_CREATED_BY } from '../constants/reservationSource';
 import type { Reservation } from '../types';
+import { kstCheckInDate } from './refundPolicy';
 
 /** 손님 직접 취소 마감 — 입고 24시간 전. 업체 문서의 시간은 쓰지 않는다. */
 export const DEFAULT_CANCEL_CUTOFF_HOURS = 24;
@@ -11,13 +12,26 @@ export function getCancelCutoffHours(): number {
   return DEFAULT_CANCEL_CUTOFF_HOURS;
 }
 
-/** 입고 예정 시각 (Date) — 파싱 실패 시 null */
+/**
+ * 입고 예정 시각 (Date) — 파싱 실패 시 null.
+ * 환불 계산(refundPolicy)과 같은 한국 시간 기준 — 휴대폰 시간대가 달라도 마감이 어긋나지 않게.
+ */
 export function parseCheckInDate(reservation: Reservation): Date | null {
-  const { departureDate, departureTime } = reservation;
-  if (!departureDate) return null;
-  const time = /^\d{2}:\d{2}$/.test(departureTime) ? departureTime : '00:00';
-  const dt = new Date(`${departureDate}T${time}:00`);
-  return Number.isNaN(dt.getTime()) ? null : dt;
+  return kstCheckInDate(reservation.departureDate, reservation.departureTime);
+}
+
+/** 한국 시간 기준 'M월 D일 HH:mm' */
+function formatKstMonthDayTime(d: Date): string {
+  const parts = new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul',
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(d);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return `${get('month')}월 ${get('day')}일 ${get('hour').padStart(2, '0')}:${get('minute').padStart(2, '0')}`;
 }
 
 export interface CancelEligibility {
@@ -92,9 +106,5 @@ export function formatFreeCancelUntilLine(
   if (now > deadline) {
     return '무료 취소 기간이 지났어요. 업체로 문의해 주세요';
   }
-  const month = deadline.getMonth() + 1;
-  const day = deadline.getDate();
-  const hh = String(deadline.getHours()).padStart(2, '0');
-  const mm = String(deadline.getMinutes()).padStart(2, '0');
-  return `${month}월 ${day}일 ${hh}:${mm}까지 무료 취소`;
+  return `${formatKstMonthDayTime(deadline)}까지 무료 취소`;
 }

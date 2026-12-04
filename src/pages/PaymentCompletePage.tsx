@@ -5,6 +5,7 @@ import { AlertCircle, Check, Loader2 } from 'lucide-react';
 import { isTestPaymentMode, readPaySummary, savePaySummary } from '../lib/paymentMode';
 import {
   confirmReservationPayment,
+  PAYMENT_HOLD_MINUTES,
   prepareReservationPayment,
   type PaymentConfirmState,
 } from '../lib/reservationPayment';
@@ -15,7 +16,7 @@ type LiveView = 'checking' | PaymentConfirmState;
 /** 서버 확인 결과별 안내 (실결제) */
 const LIVE_FAIL_TEXT: Partial<Record<LiveView, string>> = {
   failed: '결제가 완료되지 않았습니다.',
-  refunded_late: '결제 시간(15분)이 지나 자리가 마감되어, 이번 결제는 자동으로 취소(환불)했어요.',
+  refunded_late: `결제 시간(${PAYMENT_HOLD_MINUTES}분)이 지나 자리가 마감되어, 이번 결제는 자동으로 취소(환불)했어요.`,
   refunded_duplicate: '이미 결제된 예약이라 이번 결제는 자동으로 취소(환불)했어요.',
   refunded_mismatch: '결제 금액이 예약 금액과 달라 자동으로 취소(환불)했어요. 다시 예약해 주세요.',
   unknown: '결제 정보를 찾지 못했어요. 내 예약에서 확인해 주세요.',
@@ -82,7 +83,7 @@ export default function PaymentCompletePage({
 
   const ok = live ? liveView === 'paid' : Boolean(paymentId) && !failure;
 
-  /** 실결제 실패 — 같은 예약(15분 안)으로 다시 결제 */
+  /** 실결제 실패 — 같은 예약(결제 대기 시간 안)으로 다시 결제 */
   const retryLive = async () => {
     if (!summary?.reservationId || retrying) return;
     setRetrying(true);
@@ -225,7 +226,7 @@ export default function PaymentCompletePage({
             ) : null}
           </div>
           {canRetry ? (
-            <p className="mt-3 text-[13px] font-medium text-muted">결제하지 않으면 15분 뒤 예약이 자동으로 취소돼요.</p>
+            <p className="mt-3 text-[13px] font-medium text-muted">결제하지 않으면 {PAYMENT_HOLD_MINUTES}분 뒤 예약이 자동으로 취소돼요.</p>
           ) : null}
         </div>
         <SiteFooter tone="default" />

@@ -464,7 +464,7 @@ export async function submitReservation(
     createdBy: RESERVATION_CREATED_BY.AIRPICK_B2C,
     receiptToken: createReceiptToken(),
     paymentMethod: 'unpaid',
-    // 온라인 결제로 접수 — 서버가 결제 대기(15분)로 잡고 결제 확인 뒤 확정한다
+    // 온라인 결제로 접수 — 서버가 결제 대기(PAYMENT_HOLD_MINUTES)로 잡고 결제 확인 뒤 확정한다
     ...(pricingMeta?.payOnline ? { paymentRequested: true } : {}),
     isIndoor: search.isIndoor,
     scratchPhotos: { synced: false },
