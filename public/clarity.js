@@ -19,7 +19,9 @@
     /* 저장이 막힌 브라우저 — 그대로 진행 */
   }
   var host = location.hostname;
-  if (host.indexOf('--') !== -1 || host === 'localhost' || host === '127.0.0.1') return;
+  // 미리보기 채널(airpick-b2c--xxxx.web.app)만 뺀다. 「--」만 보면 안 됨 — 공식 주소 www.xn--oh5b1bw17d.kr 에도 들어 있다
+  var isPreviewChannel = host.indexOf('--') !== -1 && /(^|\.)web\.app$|(^|\.)firebaseapp\.com$/i.test(host);
+  if (isPreviewChannel || host === 'localhost' || host === '127.0.0.1') return;
   var todayKst = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
   if (todayKst < START) return;
 
