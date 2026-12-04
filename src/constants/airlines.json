@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-10",
+  "updatedAt": "2026-12-04",
   "groups": [
     { "id": "domestic", "label": "국내 항공사" },
     { "id": "international", "label": "국제선 (인천 자주 이용)" },
@@ -11,11 +11,12 @@
     { "id": "asiana", "name": "아시아나항공", "group": "domestic" },
     { "id": "jin-air", "name": "진에어", "group": "domestic" },
     { "id": "jeju-air", "name": "제주항공", "group": "domestic" },
-    { "id": "tway", "name": "티웨이항공", "group": "domestic" },
+    { "id": "tway", "name": "트리니티항공(옛 티웨이)", "group": "domestic" },
     { "id": "air-busan", "name": "에어부산", "group": "domestic" },
     { "id": "air-seoul", "name": "에어서울", "group": "domestic" },
     { "id": "eastar", "name": "이스타항공", "group": "domestic" },
     { "id": "air-premia", "name": "에어프레미아", "group": "domestic" },
+    { "id": "parata", "name": "파라타항공", "group": "domestic" },
     { "id": "vietnam-airlines", "name": "베트남항공", "group": "international" },
     { "id": "singapore-airlines", "name": "싱가포르항공", "group": "international" },
     { "id": "japan-airlines", "name": "일본항공", "group": "international" },

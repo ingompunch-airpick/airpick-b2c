@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   AIRLINE_OTHER_NAME,
   AIRLINE_OPTIONS,
+  canonicalAirlineName,
   icnTerminalHintForAirline,
   isKnownAirlineName,
   suggestedIcnTerminalForAirline,
@@ -47,7 +48,8 @@ export default function AirlineSelect({
   }, [isCustomValue]);
 
   const showCustomInput = otherMode || isCustomValue;
-  const selectValue = showCustomInput ? AIRLINE_OTHER_NAME : value;
+  // 옛 이름으로 저장된 값(「티웨이항공」)도 지금 목록 이름으로 골라 보이게
+  const selectValue = showCustomInput ? AIRLINE_OTHER_NAME : canonicalAirlineName(value);
   const suggestedTerminal = !showCustomInput ? suggestedIcnTerminalForAirline(value, referenceDateYmd) : null;
   const terminalHint =
     !showCustomInput && !(currentTerminal && suggestedTerminal === currentTerminal)
