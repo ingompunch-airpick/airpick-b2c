@@ -15,6 +15,7 @@ import { PartnerWhyPlatform } from './sections/PartnerWhyPlatform';
 import { PartnerDivider } from './sections/PartnerDivider';
 
 const NAV_LINKS = [
+  { href: '/', label: '에어픽 홈' },
   { href: '#benefits', label: '입점 혜택' },
   { href: '#partner-app', label: '업체용 앱' },
   { href: '#apply', label: '입점 신청' },
@@ -24,7 +25,7 @@ export default function PartnerLandingPage() {
   return (
     <div className="mkt-root">
       <MarketingNavbar
-        brandHref="/join"
+        brandHref="/"
         brand="AirPick"
         links={NAV_LINKS}
         ctaHref="#apply"
