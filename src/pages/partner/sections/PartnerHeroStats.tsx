@@ -6,14 +6,16 @@ import { TrendingUp } from 'lucide-react';
  * 7월 14만 → 8월 27만 → 9월 28만 → 10월 43만 → 11월 394만 (2026-12-05 조회).
  * 숫자를 바꿀 때는 같은 화면에서 다시 확인한다.
  */
-const GROWTH = [
-  { month: '8월', rate: 93 },
-  { month: '9월', rate: 4 },
-  { month: '10월', rate: 54 },
-  { month: '11월', rate: 815, note: '성수기 → 비수기 전환 달' },
+/** 월별 에어픽 매출(만원, 입고일 기준). 화면에는 금액 대신 막대 높이와 전월 대비 상승률만 보인다 */
+const MONTHS = [
+  { month: '7월', revenue: 14, label: '첫 매출' },
+  { month: '8월', revenue: 27, label: '+93%' },
+  { month: '9월', revenue: 28, label: '+4%' },
+  { month: '10월', revenue: 43, label: '+54%' },
+  { month: '11월', revenue: 394, label: '+815%' },
 ] as const;
 
-const MAX_RATE = Math.max(...GROWTH.map((g) => g.rate));
+const MAX_REVENUE = Math.max(...MONTHS.map((m) => m.revenue));
 
 export function PartnerHeroStats() {
   return (
@@ -30,35 +32,41 @@ export function PartnerHeroStats() {
       </p>
 
       <div className="mt-7">
-        <p className="text-xs font-semibold text-mkt-muted">전월 대비 성장률</p>
-        <ul className="mt-3 space-y-3">
-          {GROWTH.map((g) => {
-            const highlight = 'note' in g;
-            // 막대는 비율이 너무 작으면 안 보이므로 최소 폭을 둔다
-            const width = Math.max(6, Math.round((Math.sqrt(g.rate) / Math.sqrt(MAX_RATE)) * 100));
+        <p className="text-xs font-semibold text-mkt-muted">월별 매출 · 전월 대비 상승률</p>
+        <div
+          className="mt-3 grid h-48 grid-cols-5 items-end gap-3 border-b border-mkt-border"
+          role="img"
+          aria-label="7월부터 11월까지 매달 매출이 늘어난 막대 그래프. 전월 대비 8월 93%, 9월 4%, 10월 54%, 11월 815% 상승"
+        >
+          {MONTHS.map((m, i) => {
+            const last = i === MONTHS.length - 1;
+            // 작은 달도 막대가 보이도록 최소 높이를 둔다 (순서는 그대로 증가)
+            const height = Math.max(8 + i * 2, Math.round((m.revenue / MAX_REVENUE) * 100));
             return (
-              <li key={g.month} className="grid grid-cols-[2.75rem_1fr_4.5rem] items-center gap-3">
-                <span className="text-sm font-semibold text-mkt-ink">{g.month}</span>
-                <span className="h-2.5 overflow-hidden rounded-full bg-mkt-sub">
-                  <span
-                    className={`block h-full rounded-full ${highlight ? 'bg-emerald-500' : 'bg-emerald-300'}`}
-                    style={{ width: `${width}%` }}
-                  />
+              <div key={m.month} className="flex h-full flex-col items-center justify-end">
+                <span
+                  className={`mb-1.5 whitespace-nowrap text-[11px] font-bold tabular-nums ${
+                    last ? 'text-emerald-600' : 'text-mkt-ink'
+                  }`}
+                >
+                  {m.label}
                 </span>
                 <span
-                  className={`text-right text-sm font-bold tabular-nums ${highlight ? 'text-emerald-600' : 'text-mkt-ink'}`}
-                >
-                  +{g.rate.toLocaleString('ko-KR')}%
-                </span>
-                {highlight ? (
-                  <span className="col-span-3 -mt-1 text-right text-xs font-medium text-emerald-700">
-                    {g.note}에도 성장
-                  </span>
-                ) : null}
-              </li>
+                  className={`w-full max-w-[2.75rem] rounded-t-lg ${last ? 'bg-emerald-500' : 'bg-emerald-300'}`}
+                  style={{ height: `${height}%` }}
+                />
+              </div>
             );
           })}
-        </ul>
+        </div>
+        <div className="mt-2 grid grid-cols-5 gap-3 text-center text-xs font-semibold text-mkt-ink">
+          {MONTHS.map((m) => (
+            <span key={m.month}>{m.month}</span>
+          ))}
+        </div>
+        <p className="mt-3 text-right text-xs font-medium text-emerald-700">
+          11월은 성수기 → 비수기 전환 달에도 전월 대비 815% 상승
+        </p>
       </div>
 
       <p className="mt-6 border-t border-mkt-border pt-4 text-[11px] leading-relaxed text-mkt-muted">
