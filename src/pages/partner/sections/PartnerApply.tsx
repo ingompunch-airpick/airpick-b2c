@@ -14,12 +14,16 @@ const APPLY_STEPS = [
   '업체 계정 발급 · 비교 노출 시작',
 ] as const;
 
+/** 업체명이 없는 신규 창업 신청 — 서버는 업체명을 필수로 받으므로 이 값으로 보낸다 */
+const NEW_BUSINESS_LABEL = '신규 창업 (업체명 미정)';
+
 function digitsPhone(v: string): string {
   return v.replace(/\D/g, '');
 }
 
 export function PartnerApply() {
   const [companyName, setCompanyName] = useState('');
+  const [isNewBusiness, setIsNewBusiness] = useState(false);
   const [contactName, setContactName] = useState('');
   const [phone, setPhone] = useState('');
   const [memo, setMemo] = useState('');
@@ -37,7 +41,7 @@ export function PartnerApply() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          companyName: companyName.trim(),
+          companyName: isNewBusiness ? NEW_BUSINESS_LABEL : companyName.trim(),
           contactName: contactName.trim(),
           phone: digitsPhone(phone),
           memo: memo.trim(),
@@ -57,6 +61,7 @@ export function PartnerApply() {
       }
       setStatus('ok');
       setCompanyName('');
+      setIsNewBusiness(false);
       setContactName('');
       setPhone('');
       setMemo('');
@@ -99,13 +104,25 @@ export function PartnerApply() {
                 </div>
               ) : (
                 <form onSubmit={onSubmit} className="space-y-4">
-                  <Field
-                    label="업체명"
-                    required
-                    value={companyName}
-                    onChange={setCompanyName}
-                    placeholder="예: ○○주차대행"
-                  />
+                  <div>
+                    <Field
+                      label="업체명"
+                      required={!isNewBusiness}
+                      disabled={isNewBusiness}
+                      value={isNewBusiness ? '' : companyName}
+                      onChange={setCompanyName}
+                      placeholder={isNewBusiness ? '신규 창업 · 업체명 미정' : '예: ○○주차대행'}
+                    />
+                    <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm text-mkt-muted">
+                      <input
+                        type="checkbox"
+                        checked={isNewBusiness}
+                        onChange={(e) => setIsNewBusiness(e.target.checked)}
+                        className="size-4 accent-mkt-brand"
+                      />
+                      아직 업체명이 없어요 (신규 창업 준비 중)
+                    </label>
+                  </div>
                   <Field
                     label="담당자명"
                     required
@@ -220,6 +237,7 @@ function Field({
   onChange,
   placeholder,
   required,
+  disabled,
   inputMode,
 }: {
   label: string;
@@ -227,6 +245,7 @@ function Field({
   onChange: (v: string) => void;
   placeholder?: string;
   required?: boolean;
+  disabled?: boolean;
   inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
 }) {
   return (
@@ -237,11 +256,12 @@ function Field({
       </span>
       <input
         required={required}
+        disabled={disabled}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         inputMode={inputMode}
-        className="w-full rounded-2xl border border-mkt-border bg-white px-4 py-3 text-sm text-mkt-ink outline-none transition focus:border-mkt-brand"
+        className="w-full rounded-2xl border border-mkt-border bg-white px-4 py-3 text-sm text-mkt-ink outline-none transition focus:border-mkt-brand disabled:cursor-not-allowed disabled:bg-mkt-border/30"
       />
     </label>
   );
