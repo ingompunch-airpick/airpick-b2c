@@ -13,9 +13,9 @@ const MONTHS = [
   { month: '9월', revenue: 28, label: '+4%' },
   { month: '10월', revenue: 43, label: '+54%' },
   { month: '11월', revenue: 394, label: '+815%' },
-  // 12월 예상: 12/1~5 실제 입고 매출 226만 ÷ 5일 × 31일 ≈ 1,401만 (2026-12-05 조회).
-  // 같은 날 이미 잡힌 12월 예약 매출만 597만 → 11월 대비 +52%
-  { month: '12월', revenue: 1401, label: '+256%', projected: true },
+  // 12월 예상: 본사 자체 예상 최소 +400% (성수기 12월 둘째 주부터, 2026-12-05 기준).
+  // 참고 — 12/1~5 실제 입고 추세만으로는 약 1,401만(+256%), 이미 잡힌 12월 예약 매출 597만(+52%)
+  { month: '12월', revenue: 1970, label: '+400%', projected: true },
 ] as const;
 
 const MAX_REVENUE = Math.max(...MONTHS.map((m) => m.revenue));
@@ -39,7 +39,7 @@ export function PartnerHeroStats() {
         <div
           className="mt-3 grid h-48 grid-cols-6 items-end gap-2 border-b border-mkt-border"
           role="img"
-          aria-label="7월부터 11월까지 매달 매출이 늘어난 막대 그래프. 전월 대비 8월 93%, 9월 4%, 10월 54%, 11월 815% 상승, 12월 256% 상승 예상"
+          aria-label="7월부터 11월까지 매달 매출이 늘어난 막대 그래프. 전월 대비 8월 93%, 9월 4%, 10월 54%, 11월 815% 상승, 12월 400% 이상 상승 예상"
         >
           {MONTHS.map((m, i) => {
             const projected = 'projected' in m;
@@ -54,7 +54,7 @@ export function PartnerHeroStats() {
                   }`}
                 >
                   {m.label}
-                  {projected ? <span className="block text-center text-[10px] font-semibold">예상</span> : null}
+                  {projected ? <span className="block text-center text-[10px] font-semibold">이상 예상</span> : null}
                 </span>
                 <span
                   className={`w-full max-w-[2.75rem] rounded-t-lg ${
@@ -84,7 +84,7 @@ export function PartnerHeroStats() {
       </div>
 
       <p className="mt-6 border-t border-mkt-border pt-4 text-[11px] leading-relaxed text-mkt-muted">
-        2026년 7월 첫 매출 · 입고일 기준 에어픽 예약 매출 · 11월까지 확정, 12월은 1~5일 추세로 계산한 예상
+        2026년 7월 첫 매출 · 입고일 기준 에어픽 예약 매출 · 11월까지 확정, 12월은 성수기를 반영한 자체 예상(최소치)
       </p>
     </div>
   );
