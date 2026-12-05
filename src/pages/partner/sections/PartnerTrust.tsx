@@ -11,6 +11,14 @@ const CHECKS = [
   { icon: Clock, title: '운영 정보', body: '운영시간·요금·서비스 범위를 확인합니다.' },
 ] as const;
 
+const NOT_ALLOWED = [
+  '맡은 차량을 노상이나 갓길, 허가되지 않은 곳에 세우는 업체',
+  '안내한 가격과 다르게 현장에서 추가 요금을 받는 업체',
+  '예약을 받고 연락이 늦거나 확인하지 않는 업체',
+  '입출차 시간을 지키지 않는 업체',
+  '업체 사정으로 예약을 마음대로 취소하는 업체',
+] as const;
+
 export function PartnerTrust() {
   return (
     <Section id="trust" tone="dark" className="overflow-hidden">
@@ -49,6 +57,23 @@ export function PartnerTrust() {
             <p className="mt-2 text-sm leading-relaxed text-amber-50/85">
               보험, 주차장 위치, 사진, 운영 방식, 요금 등을 사실과 다르게 등록한 사실이 확인되면
               비교 노출이 중단되고 입점 계약이 종료될 수 있습니다.
+            </p>
+          </div>
+        </FadeIn>
+
+        <FadeIn className="mt-6">
+          <div
+            role="note"
+            className="rounded-mkt border border-rose-400/40 bg-rose-400/10 px-6 py-5 text-rose-50"
+          >
+            <p className="text-base font-bold text-rose-200">이런 업체는 입점 신청이 안 됩니다</p>
+            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-rose-50/85">
+              {NOT_ALLOWED.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+            <p className="mt-3 text-sm font-semibold leading-relaxed text-rose-100">
+              입점한 뒤에도 위 내용이 확인되면 즉시 비교 노출을 중단하고 입점 계약을 해지합니다.
             </p>
           </div>
         </FadeIn>
