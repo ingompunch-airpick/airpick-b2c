@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion';
-import { Badge, Button, Container, DeviceFrame, FadeIn, ScaledIframe } from '../../../design-system';
+import { Badge, Button, Container, FadeIn } from '../../../design-system';
+import { PartnerHeroStats } from './PartnerHeroStats';
 
 export function PartnerHero() {
   const reduce = useReducedMotion();
@@ -49,17 +50,10 @@ export function PartnerHero() {
         <div className="relative lg:col-span-6">
           <FadeIn delay={0.12} className="relative">
             <div
-              className="pointer-events-none absolute -inset-4 rounded-[2rem] bg-mkt-brand/20 blur-2xl"
+              className="pointer-events-none absolute -inset-4 rounded-[2rem] bg-emerald-400/15 blur-2xl"
               aria-hidden
             />
-            <DeviceFrame
-              variant="phone"
-              className="relative mx-auto max-w-[320px] lg:max-w-[360px]"
-              label="www.에어픽.kr/"
-              contentClassName="aspect-[9/19] min-h-[560px] h-[min(68vh,640px)]"
-            >
-              <ScaledIframe title="에어픽 주차대행 비교 화면" src="/" />
-            </DeviceFrame>
+            <PartnerHeroStats />
           </FadeIn>
         </div>
       </Container>

@@ -1,15 +1,5 @@
-import { DemoLabel } from '../../../design-system';
-import {
-  Button,
-  Card,
-  Container,
-  DeviceFrame,
-  FadeIn,
-  Section,
-  SectionTitle,
-} from '../../../design-system';
-
-const APP_URL = 'https://airpick-reservation.web.app/';
+import { Container, DeviceFrame, FadeIn, Section, SectionTitle } from '../../../design-system';
+import { PartnerAppPreview } from './PartnerAppPreview';
 
 /** 업체용 앱(airpick-reservation) 실제 기능 안내 */
 const FEATURES = [
@@ -51,59 +41,30 @@ export function PartnerApp() {
       <Container>
         <SectionTitle
           align="center"
-          className="mb-4"
+          className="mb-12"
           eyebrow="B2B · 업체용 앱"
           title="에어픽 파트너 앱 미리보기"
-          description="고객은 www.에어픽.kr에서 비교·예약하고, 사장님은 파트너 앱에서 현장 예약을 처리합니다. 오른쪽은 실제 앱 화면입니다."
+          description="에어픽 예약이 들어오면 파트너 앱에 바로 올라옵니다. 접수부터 입고·출고까지 앱 하나로 처리합니다."
         />
-        <FadeIn className="mb-12 flex justify-center">
-          <DemoLabel label="실제 앱" />
-        </FadeIn>
 
         <div className="grid items-start gap-12 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-5">
             <FadeIn>
               <DeviceFrame
                 className="relative"
-                label="파트너 앱 미리보기"
+                label="예약 목록 화면 예시"
                 urlBar="airpick-reservation.web.app"
+                contentClassName="h-auto"
               >
-                <iframe
-                  title="에어픽 파트너 앱"
-                  src={APP_URL}
-                  className="h-full w-full border-0 bg-mkt-sub"
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                />
+                <PartnerAppPreview />
               </DeviceFrame>
               <p className="mt-3 text-center text-xs text-mkt-muted">
-                로그인 화면이 보이면 정상입니다. 입점 후 계정으로 들어갑니다.
+                실제 화면 구성을 가상 데이터로 보여드립니다.
               </p>
-              <div className="mt-5 flex justify-center">
-                <Button href={APP_URL} target="_blank" rel="noopener noreferrer">
-                  새 탭에서 앱 열기
-                </Button>
-              </div>
             </FadeIn>
           </div>
 
           <div className="lg:col-span-7">
-            <FadeIn className="mb-6">
-              <Card className="border-mkt-brand/25 bg-mkt-brand/[0.04]">
-                <p className="text-sm font-semibold text-mkt-ink">역할 구분</p>
-                <ul className="mt-2 space-y-1.5 text-sm text-mkt-muted">
-                  <li>
-                    <strong className="text-mkt-ink">고객</strong> — www.에어픽.kr · 비교·예약·위치·사진
-                    확인
-                  </li>
-                  <li>
-                    <strong className="text-mkt-ink">업체</strong> — {APP_URL.replace('https://', '')} ·
-                    접수·입고·출고 처리
-                  </li>
-                </ul>
-              </Card>
-            </FadeIn>
-
             <ol className="space-y-4">
               {FEATURES.map((f, i) => (
                 <FadeIn key={f.step} delay={i * 0.04} as="li">
