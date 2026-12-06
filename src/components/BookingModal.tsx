@@ -1597,6 +1597,7 @@ export default function BookingModal({
             />
             <TimeField
               label="찾는 시간"
+              dawnNotice
               value={search.arrivalTime}
               onChange={(arrivalTime) => setSearch((prev) => ({ ...prev, arrivalTime }))}
             />

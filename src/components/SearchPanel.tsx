@@ -123,6 +123,7 @@ export default function SearchPanel({
         <TimeField
           tone="premium"
           label="찾는 시간"
+          dawnNotice
           value={search.arrivalTime}
           onChange={(arrivalTime) => onChange({ ...search, arrivalTime })}
         />

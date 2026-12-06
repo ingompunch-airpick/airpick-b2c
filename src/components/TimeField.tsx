@@ -17,16 +17,19 @@ function parse(value: string): { h: number; m: number } {
   return { h: Number.isFinite(h) ? h! : 10, m: Number.isFinite(m) ? m! : 0 };
 }
 
+/** 자정~새벽 5시는 「00시」~「05시」로 — 「오전 12시」를 정오로 착각하거나 날짜를 하루 틀리는 일 방지 (대표 결정 12-06) */
 function hourLabel(h: number): string {
+  if (h < 6) return `${String(h).padStart(2, '0')}시`;
   const ampm = h < 12 ? '오전' : '오후';
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${ampm} ${h12}시`;
 }
 
-/** 10:00 → 오전 10:00 / 15:30 → 오후 3:30 */
+/** 10:00 → 오전 10:00 / 15:30 → 오후 3:30 / 00:30 → 00:30 / 05:10 → 05:10 */
 export function formatKoreanTime(value: string): string {
   if (!value) return '시간 선택';
   const { h, m } = parse(value);
+  if (h < 6) return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   const ampm = h < 12 ? '오전' : '오후';
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${ampm} ${h12}:${String(m).padStart(2, '0')}`;
@@ -36,7 +39,7 @@ const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = [0, 10, 20, 30, 40, 50];
 
 /**
- * 시간 선택 — 칸 어디를 눌러도 열림. 왼쪽 「시」(오전 12시~오후 11시) · 오른쪽 「분」(10분 단위) 두 줄 목록.
+ * 시간 선택 — 칸 어디를 눌러도 열림. 왼쪽 「시」(00시~05시, 오전 6시~오후 11시) · 오른쪽 「분」(10분 단위) 두 줄 목록.
  * 시를 고르면 반영, 분을 고르면 반영하고 닫힘.
  */
 export default function TimeField({
@@ -45,6 +48,7 @@ export default function TimeField({
   onChange,
   tone = 'default',
   size = 'default',
+  dawnNotice = false,
 }: {
   label: string;
   value: string;
@@ -52,6 +56,8 @@ export default function TimeField({
   placeholder?: string;
   tone?: 'default' | 'premium';
   size?: 'default' | 'large';
+  /** 찾는 시간 칸: 00~05시를 고르면 「찾는 날이 도착 날짜인지」 확인 문구 (새벽 귀국 날짜 착각 방지) */
+  dawnNotice?: boolean;
 }) {
   const buttonId = useId();
   const panelId = useId();
@@ -115,6 +121,11 @@ export default function TimeField({
         <span>{formatKoreanTime(value)}</span>
         <Clock size={large ? 18 : 16} strokeWidth={2} className="shrink-0 text-[#0f1a2e]/60" aria-hidden />
       </button>
+      {dawnNotice && value && h < 6 ? (
+        <p className="mt-1.5 text-[13px] font-semibold leading-snug text-amber-800">
+          새벽 도착이면 찾는 날이 인천에 도착하는 날짜인지 확인해 주세요.
+        </p>
+      ) : null}
 
       {open ? (
         <PickerPopover id={panelId} label={label} summary={formatKoreanTime(value)} onClose={close} widthClass="md:w-[16rem]">

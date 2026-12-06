@@ -432,6 +432,7 @@ export default function HomePage({
                     tone="premium"
                     size="large"
                     label="찾는 시간"
+                    dawnNotice
                     value={search.arrivalTime}
                     onChange={(arrivalTime) => onSearchChange({ ...search, arrivalTime })}
                   />

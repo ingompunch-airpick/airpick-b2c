@@ -447,6 +447,7 @@ export default function TripHomeHub({
           <TimeField
             tone="premium"
             label="찾는 시간"
+            dawnNotice
             value={arrivalTime}
             onChange={setArrivalTime}
           />

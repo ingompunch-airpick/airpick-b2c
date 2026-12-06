@@ -212,7 +212,7 @@ export default function TripStatusCard({
               {flight} · {koreanDate(reservation.arrivalDate)} {(reservation.arrivalTime || '').slice(0, 5)} 도착 예정
             </p>
             <p className="mt-1 text-[13px] leading-relaxed text-white/75">
-              착륙하면 업체에 자동으로 알려요.
+              착륙하면 업체로 전화해 차 받을 시간을 맞춰 주세요.
             </p>
           </div>
         </div>

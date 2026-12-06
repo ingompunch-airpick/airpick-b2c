@@ -20,9 +20,10 @@ export function shortKoreanDate(ymd: string): string {
   return `${m}월 ${d}일(${dow})`;
 }
 
-/** 09:30 → 오전 9:30 */
+/** 09:30 → 오전 9:30 / 00:30 → 00:30 (00~05시는 시간 선택 칸과 같게 24시간 표기) */
 export function koreanClock(hm: string): string {
   const [h, m] = hm.split(':').map(Number);
+  if (h! < 6) return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   const ampm = h! < 12 ? '오전' : '오후';
   const h12 = h! % 12 === 0 ? 12 : h! % 12;
   return `${ampm} ${h12}:${String(m).padStart(2, '0')}`;
