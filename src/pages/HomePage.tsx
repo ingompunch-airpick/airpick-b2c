@@ -24,6 +24,8 @@ import HomeBrandHero from '../components/home/HomeBrandHero';
 import HomePromiseStrip from '../components/home/HomePromiseStrip';
 import HomeHowItWorks from '../components/home/HomeHowItWorks';
 import HomeBookingGrowth from '../components/home/HomeBookingGrowth';
+import HomeOfficialCompare from '../components/home/HomeOfficialCompare';
+import HomePrivateCompare from '../components/home/HomePrivateCompare';
 import { PRICE_INCLUSION } from '../constants/marketing';
 import SiteNoticeBanner from '../components/SiteNoticeBanner';
 import HomeYoutubeLive from '../components/home/HomeYoutubeLive';
@@ -573,6 +575,13 @@ export default function HomePage({
       {/* 감사 문구 + 월별 예약 성장 — 숫자·문구는 constants/bookingGrowth.ts (대표 입력값, 12월은 예상 표기) */}
       <div className="mx-auto mt-10 max-w-lg px-4 md:max-w-3xl lg:max-w-5xl">
         <HomeBookingGrowth />
+      </div>
+      {/* 공항 공식 요금 비교 · 일반 사설과 차이 (업체 홈 비교표와 같은 기준) */}
+      <div className="mx-auto mt-6 max-w-lg px-4 md:max-w-3xl lg:max-w-5xl">
+        <HomeOfficialCompare />
+      </div>
+      <div className="mx-auto mt-6 max-w-lg px-4 md:max-w-3xl lg:max-w-5xl">
+        <HomePrivateCompare />
       </div>
       <div className="mx-auto mt-10 max-w-lg px-4 md:max-w-3xl lg:max-w-5xl">
         <HomeYoutubeLive />
