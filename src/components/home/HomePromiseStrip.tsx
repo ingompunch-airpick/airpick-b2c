@@ -20,7 +20,7 @@ export default function HomePromiseStrip() {
           </h2>
           {/* 입점 기준을 손님에게도 보여 주는 한 줄 (대표 결정 12-03) — 다른 업체 비방처럼 읽히지 않게 긍정형 */}
           <p className="mt-1 break-keep text-[13px] font-semibold leading-snug text-[#0f1a2e]/70 md:text-[14px]">
-            {AIRPICK_CARE.gate}
+            <strong className="font-bold text-[#0f1a2e]">{AIRPICK_CARE.gate}</strong>
             <span className="hidden md:inline"> · {AIRPICK_CARE.gateDetail}</span>
           </p>
         </div>
