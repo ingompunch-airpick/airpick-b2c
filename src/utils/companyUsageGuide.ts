@@ -11,6 +11,11 @@ function str(v: unknown): string {
   return typeof v === 'string' ? v.trim() : '';
 }
 
+/** 예전 문구 「공항 도착 전 연락」만 「공항 도착 30분 전」으로. 업체가 쓴 다른 문장(「공항 도착 전 10분」 등)은 건드리지 않는다 */
+function normalizeArrivalCall(body: string): string {
+  return body.replace(/공항 도착 전(?=\s*(?:에\s*)?(?:연락|전화))/g, '공항 도착 30분 전');
+}
+
 function mapStep(item: unknown): CompanyUsageStep | null {
   if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
   const o = item as Record<string, unknown>;
@@ -20,7 +25,7 @@ function mapStep(item: unknown): CompanyUsageStep | null {
   const mediaSrc = str(o.mediaSrc) || undefined;
   return {
     title,
-    body: body.replaceAll('공항 도착 전', '공항 도착 30분전'),
+    body: normalizeArrivalCall(body),
     ...(mediaSrc ? { mediaSrc } : {}),
   };
 }
@@ -59,13 +64,13 @@ export function defaultCompanyUsageSteps(company: {
   return [
     {
       title: '온라인 예약',
-      body: '에어픽에서 일정과 차량 정보를 입력해 예약합니다.',
+      body: '에어픽에서 일정과 차량 정보를 입력해 예약합니다. 업체가 예약을 확인하고 입금 방법을 안내합니다.',
     },
     {
       title: '도착 전 연락',
       body: pickup
-        ? `공항 도착 30분전 ${contact}로 연락하면 인계 위치를 안내합니다. (기본 픽업: ${pickup})`
-        : `공항 도착 30분전 ${contact}로 연락하면 인계 위치를 안내합니다.`,
+        ? `공항 도착 30분 전 ${contact}로 연락하면 인계 위치를 안내합니다. (기본 픽업: ${pickup})`
+        : `공항 도착 30분 전 ${contact}로 연락하면 인계 위치를 안내합니다.`,
     },
     {
       title: '차량 인계·보관',
@@ -73,7 +78,7 @@ export function defaultCompanyUsageSteps(company: {
     },
     {
       title: '귀국 후 반환',
-      body: '입국 후 연락 주시면 안내에 따라 차량을 반환합니다.',
+      body: `착륙 후 짐 찾으러 가기 전에 ${contact}로 연락하면 차 받을 곳과 시간을 안내합니다.`,
     },
   ];
 }

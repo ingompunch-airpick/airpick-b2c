@@ -32,8 +32,8 @@ export const PICKUP_PINS: PickupPin[] = [
     terminal: 'T1',
     name: '단기주차장',
     action: '비대면',
-    detail: '시간 조율 없이 단기주차장에 세우고 바로 입장',
-    hint: '시간 조율 없이 단기주차장에 세우고 바로 입장',
+    detail: '단기주차장에 세우고 키를 맡긴 뒤 바로 출국',
+    hint: '단기주차장에 세우고 키를 맡긴 뒤 바로 출국',
     address: '인천 영종구 공항로 187',
     // 공항로 187 (운서동 2851)
     lat: 37.4466411,
@@ -58,8 +58,8 @@ export const PICKUP_PINS: PickupPin[] = [
     terminal: 'T2',
     name: '단기주차장',
     action: '비대면',
-    detail: '시간 조율 없이 단기주차장에 세우고 바로 입장',
-    hint: '시간 조율 없이 단기주차장에 세우고 바로 입장',
+    detail: '단기주차장에 세우고 키를 맡긴 뒤 바로 출국',
+    hint: '단기주차장에 세우고 키를 맡긴 뒤 바로 출국',
     address: '인천 영종구 제2터미널대로 446',
     // 제2여객터미널 서쪽 P 단기 (합동청사 아님)
     lat: 37.4696266,
