@@ -25,7 +25,8 @@ import {
 import { calcRefund, formatRefundLine } from '../utils/refundPolicy';
 import { isReservationReviewable } from '../lib/reviews';
 import { handoffPlaceLine, pickupNaverMapUrl } from '../data/pickupPins';
-import { handoffSpecificPlace } from '../data/itchaPickup';
+import { handoffSpecificPlace, itchaHandoffPlace } from '../data/itchaPickup';
+import { visibleParkingProducts } from '../utils/parkingProducts';
 
 function formatSchedule(reservation: Reservation): string {
   const dep = reservation.departureDate.replace(/-/g, '.').slice(5);
@@ -42,6 +43,19 @@ function rebookHref(reservation: Reservation): string {
   if (reservation.companyId) params.set('partner', reservation.companyId);
   params.set('src', 'rebook');
   return `/?${params.toString()}`;
+}
+
+/**
+ * 출국장 인계인지 — 알림톡·가는 길과 같은 순서.
+ * 확정값(업체가 바꾼 값) → 손님 선택 → 고른 상품 → 기록 없는 옛 예약은 업체 상품(둘 다면 단기주차장).
+ */
+function reservationIsCurbside(reservation: Reservation, company?: Company | null): boolean {
+  if (reservation.handoffType) return reservation.handoffType === 'curb';
+  if (reservation.faceToFace === true || Number(reservation.valetFee) > 0) return true;
+  if (reservation.parkingProductId || Number(reservation.dropFee) > 0) return false;
+  if (!company || itchaHandoffPlace(company.id, company.name, 'T1')) return false;
+  const products = visibleParkingProducts(company);
+  return products.some((p) => p.meet) && !products.some((p) => p.drop);
 }
 
 function PickupPlaceLink({
@@ -352,8 +366,7 @@ export default function ReservationCard({
 
   const statusStep = getStatusStep(reservation.status);
   /** 손님이 출국장 대면을 골랐는지 — 발렛비가 있어도 대면 */
-  const reservationFaceToFace =
-    reservation.faceToFace === true || Number(reservation.valetFee) > 0;
+  const reservationFaceToFace = reservationIsCurbside(reservation, company);
   const showParkedDetail = statusStep >= 2;
   const locationPending = !parkingDisplay && statusStep < 1;
   const paymentLabel =

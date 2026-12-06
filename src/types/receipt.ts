@@ -24,6 +24,8 @@ export interface ReceiptPublic {
   createdAt: string;
   status: string;
   /** 손님이 고른 인계 방식 — 대면(출국장)이면 true. 예전 서버 응답엔 없음 */
+  /** 인계 방식 확정값 — 있으면 가장 먼저 */
+  handoffType?: string;
   faceToFace?: boolean;
   valetFee?: number;
   dropFee?: number;

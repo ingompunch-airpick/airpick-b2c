@@ -223,6 +223,14 @@ export interface Reservation {
   parkingLocation?: string;
   parkingLocationUrl?: string;
   parkingSpace?: string;
+  /** 업체가 입고 때 고른 주차장 (companies.parkingLots[].id) */
+  parkingLotId?: string;
+  /** 인계 방식 확정값 — 업체가 바꾸거나 접수 때 저장. 있으면 faceToFace 보다 먼저 */
+  handoffType?: 'curb' | 'drop' | 'meet_greet';
+  /** 비대면일 때 고른 주차 상품 id */
+  parkingProductId?: string;
+  /** 비대면 추가요금 */
+  dropFee?: number;
   images?: string[];
   insurance?: CompanyInsurance;
   /** @deprecated insurance 사용 */

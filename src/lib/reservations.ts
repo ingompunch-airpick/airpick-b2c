@@ -106,6 +106,13 @@ function normalizeReservation(id: string, data: Record<string, unknown>): Reserv
       : undefined,
     parkingLocationUrl: data.parkingLocationUrl ? String(data.parkingLocationUrl) : undefined,
     parkingSpace: data.parkingSpace ? String(data.parkingSpace) : undefined,
+    parkingLotId: data.parkingLotId ? String(data.parkingLotId) : undefined,
+    handoffType:
+      data.handoffType === 'curb' || data.handoffType === 'drop' || data.handoffType === 'meet_greet'
+        ? data.handoffType
+        : undefined,
+    parkingProductId: data.parkingProductId ? String(data.parkingProductId) : undefined,
+    dropFee: typeof data.dropFee === 'number' ? data.dropFee : undefined,
     images,
     insurance,
     insuranceProvider: insurance?.provider ?? (data.insuranceProvider ? String(data.insuranceProvider) : undefined),
@@ -488,6 +495,9 @@ export async function submitReservation(
     payload.faceToFace = true;
     if (faceToFace.valetFee > 0) payload.valetFee = faceToFace.valetFee;
   }
+  // 인계 방식 확정값 — 알림톡·가는 길·업체 앱이 이 값을 먼저 쓴다
+  if (faceToFace) payload.handoffType = 'curb';
+  else if (parkingProduct) payload.handoffType = 'drop';
   if (parkingProduct) {
     payload.parkingProductId = parkingProduct.id;
     if (parkingProduct.dropFee > 0) payload.dropFee = parkingProduct.dropFee;

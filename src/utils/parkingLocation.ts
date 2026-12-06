@@ -107,11 +107,50 @@ function resolveCompanyParkingGallery(company: Company | undefined): string[] | 
 }
 
 /** 손님 MY에 보여줄 주차장 위치 (업체 주소 + 기사 입력 구역 + 지도 + 주차장 사진) */
+const GENERIC_LOT_NAME = /^(실내|실외|야외)\s*\d*$/;
+const TYPED_LOT_NAME = /^(실내|실외|야외)/;
+
+/**
+ * 손님에게 보일 주차장 이름 (파트너스 서버 companyPlaces.lotDisplayName 과 같은 규칙).
+ * 「실내1」→「실내」, 「수린나」→「실내(수린나)」, 「실내(A)」→ 그대로.
+ */
+export function lotDisplayName(lot: { type?: string; name?: string }): string {
+  const typeWord = lot.type === 'outdoor' ? PARKING_LABEL_OUTDOOR : PARKING_LABEL_INDOOR;
+  const name = String(lot.name || '').trim();
+  if (!name || GENERIC_LOT_NAME.test(name)) return typeWord;
+  if (TYPED_LOT_NAME.test(name)) return name;
+  return `${typeWord}(${name})`;
+}
+
+/** 업체가 입고 때 고른 주차장(실내 A·B·수린나 등) — 없으면 undefined */
+function assignedParkingLot(
+  company: Company | undefined,
+  lotId: string | undefined
+): ReturnType<typeof getCompanyParkingLot> | undefined {
+  const id = String(lotId || '').trim();
+  if (!id || !company?.parkingLots?.length) return undefined;
+  const lot = company.parkingLots.find((l) => l.id === id);
+  if (!lot) return undefined;
+  const address = lot.parkingAddress?.trim() || undefined;
+  const fallback = getCompanyParkingLot(company, lot.type !== 'outdoor');
+  return {
+    address,
+    lat: lot.lat,
+    lng: lot.lng,
+    mapUrl:
+      lot.mapUrl ||
+      (lot.lat != null && lot.lng != null ? buildNaverMapCoordUrl(lot.lat, lot.lng) : undefined) ||
+      buildNaverMapSearchUrl(address),
+    label: `${lotDisplayName(lot)} 주차장`,
+    photos: lot.photos?.length ? lot.photos : fallback.photos,
+  };
+}
+
 export function resolveParkingLocationDisplay(
   reservation: Reservation,
   company?: Company
 ): ParkingLocationDisplay | null {
-  const lot = getCompanyParkingLot(company, reservation.isIndoor);
+  const lot = assignedParkingLot(company, reservation.parkingLotId) ?? getCompanyParkingLot(company, reservation.isIndoor);
 
   const zoneCandidate =
     reservation.parkingSpace?.trim() ||

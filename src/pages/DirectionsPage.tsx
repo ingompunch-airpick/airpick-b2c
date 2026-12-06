@@ -116,6 +116,10 @@ function resolveHandoffFromReceipt(
   allProducts: CompanyProductHint[],
   visibleProducts: CompanyProductHint[]
 ): DirectionsHandoff | null {
+  // 0) 확정값 — 업체가 예약 상세에서 바꿨거나 접수 때 저장 (밋앤그릿은 지도 목적지가 없어 안내만)
+  if (receipt.handoffType === 'curb' || receipt.handoffType === 'drop') return receipt.handoffType;
+  if (receipt.handoffType === 'meet_greet') return null;
+
   const companyId = String(receipt.companyId || '').trim().toLowerCase();
   if (ITCHA_DROP_COMPANY_IDS.has(companyId)) return 'drop';
 
