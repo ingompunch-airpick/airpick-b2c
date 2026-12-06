@@ -12,7 +12,7 @@ const dot = (ymd: string) => ymd.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$1.$2.$3'
 
 /** 홈 · 공항 공식 주차대행 vs 에어픽 입점 업체 최저가 (3·5·7일, 1터미널, 야간 할증 제외) */
 export default function HomeOfficialCompare() {
-  const [lot, setLot] = useState<ParkingLot>('outdoor');
+  const [lot, setLot] = useState<ParkingLot>('indoor');
 
   const rowsFor = (l: ParkingLot) =>
     OFFICIAL_COMPARE_DAYS.map((days) => {
@@ -24,7 +24,7 @@ export default function HomeOfficialCompare() {
   const outdoorRows = rowsFor('outdoor');
   const indoorRows = rowsFor('indoor');
   if (!outdoorRows.length && !indoorRows.length) return null;
-  const tabs = ([['outdoor', '야외 보관', outdoorRows], ['indoor', '실내 보관', indoorRows]] as const).filter(
+  const tabs = ([['indoor', '실내 보관', indoorRows], ['outdoor', '야외 보관', outdoorRows]] as const).filter(
     ([, , r]) => r.length > 0,
   );
   const active = tabs.find(([k]) => k === lot) ?? tabs[0];
