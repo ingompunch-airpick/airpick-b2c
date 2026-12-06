@@ -50,6 +50,7 @@ import { displayCoverageLimitText } from '../utils/insurance';
 import {
   findParkingProduct,
   formatOperatingHandoffLine,
+  handoffSearchForCompany,
   parkingProductFacts,
   valetHandoffBadge,
   valetHandoffTitle,
@@ -76,15 +77,14 @@ type LotSearch = { isIndoor: boolean; terminal: Terminal };
 
 /** 대면 상품이 있으면 대면, 없으면 비대면 상품으로 보여 준다 */
 function companyIsFaceHandoff(company: Company, search: LotSearch): boolean {
-  return findParkingProduct(company, search, true) != null;
+  return handoffSearchForCompany(company, search).faceToFace;
 }
 
 function handoffSearchPatch(
   company: Company,
   search: LotSearch
 ): Pick<BookingSearch, 'faceToFace' | 'pickupPointId'> {
-  const face = companyIsFaceHandoff(company, search);
-  return { faceToFace: face, pickupPointId: face ? 'depart' : 'short' };
+  return handoffSearchForCompany(company, search);
 }
 
 const ACTIVE_STATUSES = new Set([

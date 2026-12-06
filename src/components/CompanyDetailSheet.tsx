@@ -1,5 +1,5 @@
 import { Car, Clock, KeyRound, MapPin, Phone, Receipt, Shield, Star, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import AffiliatePrice from './AffiliatePrice';
 import AirportSavingsLine from './AirportSavingsLine';
 import CompanyServiceStandard from './CompanyServiceStandard';
@@ -29,6 +29,7 @@ import {
 import {
   companyDropFee,
   findParkingProduct,
+  handoffSearchForCompany,
   valetHandoffBadge,
   valetHandoffTitle,
 } from '../utils/parkingProducts';
@@ -320,7 +321,7 @@ function PriceBreakdownCard({
 export default function CompanyDetailSheet({
   company,
   price,
-  search,
+  search: searchProp,
   affiliateDiscountWon = 0,
   onClose,
   onBook,
@@ -334,6 +335,11 @@ export default function CompanyDetailSheet({
   onBook: () => void;
 }) {
   useBodyScrollLock();
+  // 업체 상세·비교·다시 예약 링크로 바로 열려도 인계 방식은 업체 상품대로
+  const search = useMemo(
+    () => ({ ...searchProp, ...handoffSearchForCompany(company, searchProp) }),
+    [company, searchProp]
+  );
   const name = displayCompanyName(company.name);
   const [reviewSnapshot, setReviewSnapshot] = useState<CompanyReviewSnapshot | null>(null);
 

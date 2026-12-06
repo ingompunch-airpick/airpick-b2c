@@ -68,7 +68,12 @@ import { saveRecentReservation } from '../utils/recentReservation';
 import { formatTerminalSummary } from '../utils/terminalLabels';
 import { DEFAULT_CANCEL_CUTOFF_HOURS } from '../utils/reservationCancel';
 import { companyValetFee } from '../utils/parkingType';
-import { companyDropFee, findParkingProduct, valetHandoffTitle } from '../utils/parkingProducts';
+import {
+  companyDropFee,
+  findParkingProduct,
+  handoffSearchForCompany,
+  valetHandoffTitle,
+} from '../utils/parkingProducts';
 import { maxPointSpend, POINT_STEP_WON, subscribePointBalance } from '../lib/points';
 import { handoffPlaceLine, pickupPin } from '../data/pickupPins';
 import { handoffSpecificPlace } from '../data/itchaPickup';
@@ -218,13 +223,21 @@ export default function BookingModal({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [search, setSearch] = useState<BookingSearch>(() => {
+  const [rawSearch, setSearch] = useState<BookingSearch>(() => {
     const base = draftFor(company.id)?.search ?? initialSearch;
     return {
       ...base,
       arrivalTerminal: base.arrivalTerminal ?? base.terminal,
     };
   });
+  /**
+   * 인계 방식(출국장/단기주차장)은 언제나 업체 상품대로 — 업체 상세·비교·다시 예약 링크로 들어오거나
+   * 예약창 안에서 터미널·실내/야외를 바꿔도 화면·저장·알림톡이 같은 방식을 쓰게 한다.
+   */
+  const search = useMemo<BookingSearch>(
+    () => ({ ...rawSearch, ...handoffSearchForCompany(company, rawSearch) }),
+    [company, rawSearch]
+  );
   const [differentArrivalTerminal, setDifferentArrivalTerminal] = useState(() => {
     const base = draftFor(company.id)?.search ?? initialSearch;
     return !!base.arrivalTerminal && base.arrivalTerminal !== base.terminal;

@@ -100,6 +100,19 @@ export function findParkingProduct(
   );
 }
 
+/**
+ * 인계 방식은 손님이 따로 고르지 않고 업체가 등록한 상품대로 정한다.
+ * 그 터미널·주차장(실내/야외)에 출국장 상품이 있으면 출국장, 없으면 단기주차장.
+ * 홈 목록·업체 상세·비교·다시 예약·예약창 안에서 조건을 바꿀 때 모두 이 규칙 하나만 쓴다.
+ */
+export function handoffSearchForCompany(
+  company: Company,
+  search: { isIndoor: boolean; terminal: Terminal }
+): { faceToFace: boolean; pickupPointId: 'depart' | 'short' } {
+  const face = findParkingProduct(company, search, true) != null;
+  return { faceToFace: face, pickupPointId: face ? 'depart' : 'short' };
+}
+
 /** 손님 화면 한국어. 영어는 뱃지(`valetHandoffBadge`)만 */
 export function valetHandoffTitle(meet: boolean): string {
   return meet ? '출국장에서 인계' : '단기주차장 입고';
