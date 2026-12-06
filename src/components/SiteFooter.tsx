@@ -7,6 +7,7 @@ import {
 } from '../constants/companyLegal';
 import { buildTelHref, formatPhoneDisplay } from '../utils/contact';
 import { listOfficialChannelLinks } from '../constants/officialChannels';
+import { SITE_NAV_SITELINKS } from '../constants/siteNav';
 
 /** 홈·앱 하단 — 메뉴는 ≡ 시트. 사업자·정책은 크롤러가 읽도록 항상 노출 */
 export default function SiteFooter({ tone = 'default' }: { tone?: 'default' | 'premium' }) {
@@ -24,6 +25,24 @@ export default function SiteFooter({ tone = 'default' }: { tone?: 'default' | 'p
       <p className="text-[12px] font-medium leading-relaxed text-muted">
         {AIRPICK_DEFINITION} {AIRPICK_AVAILABILITY_NOTE}
       </p>
+
+      <nav
+        aria-label="에어픽 메뉴"
+        className="mt-2 flex flex-wrap gap-x-2 gap-y-1 text-[12px] font-bold text-muted"
+      >
+        {SITE_NAV_SITELINKS.map((item, i) => (
+          <span key={item.href} className="inline-flex gap-x-2">
+            {i > 0 ? (
+              <span className="font-medium text-muted-light" aria-hidden>
+                |
+              </span>
+            ) : null}
+            <a href={item.href} className="text-brand underline-offset-2 hover:underline">
+              {item.label}
+            </a>
+          </span>
+        ))}
+      </nav>
 
       <nav
         aria-label="약관·정책"

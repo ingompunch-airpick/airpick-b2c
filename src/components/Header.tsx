@@ -6,6 +6,7 @@ import { subscribePointBalance } from '../lib/points';
 import { cn } from '../utils/cn';
 import type { AppTab } from '../types';
 import { APP_NAV_TABS } from './BottomNav';
+import { SITE_NAV_SITELINKS } from '../constants/siteNav';
 
 /** 앱 공통 — 네이비 스티키 헤더 (홈·탭 동일) */
 export default function Header({
@@ -84,12 +85,15 @@ export default function Header({
                 {t.label}
               </button>
             ))}
-            <a
-              href="/guides/"
-              className="rounded-full px-4 py-2 text-[15px] font-semibold text-white/70 transition-colors hover:bg-white/10 hover:text-white"
-            >
-              이용 가이드
-            </a>
+            {SITE_NAV_SITELINKS.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="hidden rounded-full px-3 py-2 text-[15px] font-semibold text-white/70 transition-colors hover:bg-white/10 hover:text-white lg:inline-flex"
+              >
+                {item.label}
+              </a>
+            ))}
           </nav>
         ) : null}
         <div className="flex items-center">
