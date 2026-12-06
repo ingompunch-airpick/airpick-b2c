@@ -109,6 +109,12 @@
       "changefreq": "monthly",
       "priority": 0.7,
       "note": "에어픽 안심케어"
+    },
+    {
+      "path": "/partnership/",
+      "changefreq": "monthly",
+      "priority": 0.6,
+      "note": "제휴 문의 (광고 제휴·홍보 파트너)"
     }
   ],
   "planned": []

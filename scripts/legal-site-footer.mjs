@@ -5,6 +5,15 @@
  */
 export const LEGAL_SITE_FOOTER_HTML = `
       <footer class="legal-footer footer-note" aria-label="사업자·약관">
+        <p class="legal-footer-links footer-sitenav">
+          <a href="/verified/">업체 확인 기준</a>
+          <span aria-hidden="true"> | </span>
+          <a href="/care/">안심케어</a>
+          <span aria-hidden="true"> | </span>
+          <a href="/partnership/">제휴 문의</a>
+          <span aria-hidden="true"> | </span>
+          <a href="/join">입점 문의</a>
+        </p>
         <p class="legal-footer-links">
           <a href="/terms/">이용약관</a>
           <span aria-hidden="true"> | </span>

@@ -14,7 +14,10 @@ type MarketingFooterProps = {
 
 const DEFAULT_LINKS: FooterLink[] = [
   { href: '/#services', label: '서비스' },
-  { href: '/join#apply', label: '파트너' },
+  { href: '/verified/', label: '업체 확인 기준' },
+  { href: '/care/', label: '안심케어' },
+  { href: '/partnership/', label: '제휴 문의' },
+  { href: '/join#apply', label: '입점 문의' },
   { href: POLICY_PATHS.about, label: '소개' },
   { href: POLICY_PATHS.terms, label: '이용약관' },
   { href: POLICY_PATHS.privacy, label: '개인정보' },

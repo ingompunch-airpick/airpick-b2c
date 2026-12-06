@@ -13,6 +13,18 @@ export type SiteNavSection = {
   items: readonly SiteNavItem[];
 };
 
+/**
+ * 네이버·구글 사이트링크 후보 4개 (대표 확정 2026-12-06).
+ * PC 헤더·≡ 메뉴·하단·정적 페이지 topnav·index.html JSON-LD에 같은 이름·순서로 노출한다.
+ * 바꿀 때는 scripts/legal-site-footer.mjs, 정적 HTML topnav, index.html #sitenav도 같이.
+ */
+export const SITE_NAV_SITELINKS = [
+  { href: '/verified/', label: '업체 확인 기준' },
+  { href: '/care/', label: '안심케어' },
+  { href: '/partnership/', label: '제휴 문의' },
+  { href: '/join', label: '입점 문의' },
+] as const satisfies readonly SiteNavItem[];
+
 /** ≡ 메뉴 맨 위 큰 버튼 2개 — 예약으로 바로 (앱 유입이 많아 엄지 닿는 첫 줄에) */
 export const SITE_NAV_QUICK = [
   { href: '/', label: '주차대행 비교', caption: '예약하기' },
@@ -35,6 +47,7 @@ export const SITE_NAV_SECTIONS = [
     id: 'airpick',
     title: '에어픽',
     items: [
+      ...SITE_NAV_SITELINKS,
       { href: '/partners/', label: '입점 업체' },
       { href: '/about/', label: '에어픽 소개' },
       { href: '/facts/', label: '사실 확인' },
@@ -60,8 +73,7 @@ export const SITE_NAV_LEGAL = [
 
 /** 플랫 목록 (사이트링크·크롤용) — 섹션에서 메일·중복 제외 */
 export const SITE_NAV_PRIMARY = [
-  { href: '/parking', label: '주차대행' },
-  { href: '/esim', label: '이심' },
+  ...SITE_NAV_SITELINKS,
   { href: '/guides/', label: '가이드' },
   { href: '/partners/', label: '입점 업체' },
   { href: '/faq/', label: 'FAQ' },

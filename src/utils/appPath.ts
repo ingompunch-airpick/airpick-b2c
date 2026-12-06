@@ -16,6 +16,7 @@ const SEO_DOCUMENT_PREFIXES = [
   '/about',
   '/verified',
   '/care',
+  '/partnership',
   '/privacy',
   '/terms',
   '/refund',
