@@ -98,17 +98,46 @@ function normalizeTerminal(raw?: string): DirectionsTerminal | null {
   return null;
 }
 
+/** 알림톡(파트너스 handoffLabels)과 같은 잇차 계열 ID — 상품이 드랍뿐 */
+const ITCHA_DROP_COMPANY_IDS = new Set(['gayu', 'season', 'hi']);
+
+type CompanyProductHint = { id: string; meet: boolean; drop: boolean };
+
+/**
+ * 가는 길 — 손님이 고른 방식이 먼저, 기록이 없을 때만 업체 상품으로 추정.
+ * 알림톡 「입고 방식·만남 장소」와 같은 순서 (파트너스 resolveHandoffType):
+ * 1) 잇차 계열(가유·시즌·하이) = 단기주차장
+ * 2) 대면(faceToFace·발렛비) = 출국장
+ * 3) 고른 주차 상품 · 드랍 비용
+ * 4) 기록 없음(예전 예약) = 예전 규칙(잇차 장소 → 업체 상품, 여러 개면 단기주차장)
+ */
 function resolveHandoffFromReceipt(
   receipt: ReceiptPublic,
-  companyProductsMeet: boolean,
-  companyProductsDrop: boolean
+  allProducts: CompanyProductHint[],
+  visibleProducts: CompanyProductHint[]
 ): DirectionsHandoff | null {
+  const companyId = String(receipt.companyId || '').trim().toLowerCase();
+  if (ITCHA_DROP_COMPANY_IDS.has(companyId)) return 'drop';
+
+  if (receipt.faceToFace === true || Number(receipt.valetFee) > 0) return 'curb';
+
+  const productId = String(receipt.parkingProductId || '').trim();
+  if (productId) {
+    const chosen = allProducts.find((p) => p.id === productId);
+    if (chosen?.drop) return 'drop';
+    if (chosen?.meet) return 'curb';
+  }
+
+  if (Number(receipt.dropFee) > 0) return 'drop';
+
   const itchaPlace = itchaHandoffPlace(
     receipt.companyId,
     receipt.companyName,
     receipt.departureTerminal
   );
   if (itchaPlace) return 'drop';
+  const companyProductsMeet = visibleProducts.some((p) => p.meet);
+  const companyProductsDrop = visibleProducts.some((p) => p.drop);
   if (companyProductsDrop && !companyProductsMeet) return 'drop';
   if (companyProductsMeet && !companyProductsDrop) return 'curb';
   if (companyProductsDrop) return 'drop';
@@ -253,18 +282,18 @@ function TokenDirectionsPage({ token }: { token: string }) {
         }
         setReceipt(data);
 
-        let meet = false;
-        let drop = false;
+        let allProducts: CompanyProductHint[] = [];
+        let visibleProducts: CompanyProductHint[] = [];
         if (data.companyId) {
           const company = await fetchCompanyById(data.companyId);
           if (company) {
-            const products = visibleParkingProducts(company);
-            meet = products.some((p) => p.meet);
-            drop = products.some((p) => p.drop);
+            visibleProducts = visibleParkingProducts(company);
+            // 손님이 고른 상품은 지금 숨김이어도 찾는다
+            allProducts = company.parkingProducts?.length ? company.parkingProducts : visibleProducts;
           }
         }
         if (cancelled) return;
-        setHandoff(resolveHandoffFromReceipt(data, meet, drop));
+        setHandoff(resolveHandoffFromReceipt(data, allProducts, visibleProducts));
       } catch {
         if (!cancelled) setError('가는 길을 불러오지 못했습니다.');
       } finally {

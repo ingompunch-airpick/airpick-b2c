@@ -71,7 +71,7 @@ import { companyValetFee } from '../utils/parkingType';
 import { companyDropFee, findParkingProduct, valetHandoffTitle } from '../utils/parkingProducts';
 import { maxPointSpend, POINT_STEP_WON, subscribePointBalance } from '../lib/points';
 import { handoffPlaceLine, pickupPin } from '../data/pickupPins';
-import { itchaHandoffPlace } from '../data/itchaPickup';
+import { handoffSpecificPlace } from '../data/itchaPickup';
 import {
   isSavedBookerName,
   memberHasFrequentInfo,
@@ -1093,8 +1093,13 @@ export default function BookingModal({
               <dd className="text-right text-sm font-bold text-ink">
                 {handoffPlaceLine(
                   search.faceToFace === true,
-                  itchaHandoffPlace(company.id, company.name, search.terminal) ||
-                    company.pickupLocation
+                  handoffSpecificPlace({
+                    faceToFace: search.faceToFace === true,
+                    companyId: company.id,
+                    companyName: company.name,
+                    terminal: search.terminal,
+                    fallback: company.pickupLocation,
+                  })
                 )}
               </dd>
             </div>

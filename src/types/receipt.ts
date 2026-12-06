@@ -23,4 +23,9 @@ export interface ReceiptPublic {
   isIndoor: boolean;
   createdAt: string;
   status: string;
+  /** 손님이 고른 인계 방식 — 대면(출국장)이면 true. 예전 서버 응답엔 없음 */
+  faceToFace?: boolean;
+  valetFee?: number;
+  dropFee?: number;
+  parkingProductId?: string;
 }

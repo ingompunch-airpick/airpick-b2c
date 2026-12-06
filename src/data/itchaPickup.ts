@@ -39,3 +39,19 @@ export function itchaHandoffPlace(
   const key = terminalKey(terminal);
   return key ? PLACE[key] : '';
 }
+
+/**
+ * 내 예약·접수 완료 「인계」 줄에 붙일 구체 장소.
+ * 출국장 대면(커브사이드)을 고른 손님에게는 단기주차장 장소를 붙이지 않는다 —
+ * 「출국장에서 인계 · 지하2층 H26」처럼 두 곳이 섞여 보이던 문제.
+ */
+export function handoffSpecificPlace(input: {
+  faceToFace: boolean;
+  companyId?: string;
+  companyName?: string;
+  terminal?: string;
+  fallback?: string;
+}): string | undefined {
+  if (input.faceToFace) return undefined;
+  return itchaHandoffPlace(input.companyId, input.companyName, input.terminal) || input.fallback || undefined;
+}

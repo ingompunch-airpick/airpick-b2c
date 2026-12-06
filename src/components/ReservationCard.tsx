@@ -25,7 +25,7 @@ import {
 import { calcRefund, formatRefundLine } from '../utils/refundPolicy';
 import { isReservationReviewable } from '../lib/reviews';
 import { handoffPlaceLine, pickupNaverMapUrl } from '../data/pickupPins';
-import { itchaHandoffPlace } from '../data/itchaPickup';
+import { handoffSpecificPlace } from '../data/itchaPickup';
 
 function formatSchedule(reservation: Reservation): string {
   const dep = reservation.departureDate.replace(/-/g, '.').slice(5);
@@ -351,6 +351,9 @@ export default function ReservationCard({
   };
 
   const statusStep = getStatusStep(reservation.status);
+  /** 손님이 출국장 대면을 골랐는지 — 발렛비가 있어도 대면 */
+  const reservationFaceToFace =
+    reservation.faceToFace === true || Number(reservation.valetFee) > 0;
   const showParkedDetail = statusStep >= 2;
   const locationPending = !parkingDisplay && statusStep < 1;
   const paymentLabel =
@@ -529,15 +532,15 @@ export default function ReservationCard({
 
       <p className="mt-2 text-[13px] font-medium text-muted">{formatSchedule(reservation)}</p>
       <PickupPlaceLink
-        faceToFace={reservation.faceToFace === true}
+        faceToFace={reservationFaceToFace}
         terminal={reservation.departureTerminal}
-        place={
-          itchaHandoffPlace(
-            reservation.companyId,
-            company?.name || reservation.companyName,
-            reservation.departureTerminal
-          ) || company?.pickupLocation
-        }
+        place={handoffSpecificPlace({
+          faceToFace: reservationFaceToFace,
+          companyId: reservation.companyId,
+          companyName: company?.name || reservation.companyName,
+          terminal: reservation.departureTerminal,
+          fallback: company?.pickupLocation,
+        })}
       />
       <p className="mt-1.5 text-[14px] font-semibold leading-snug text-[#0f1a2e]/70">
         귀국 후 착륙하면 업체로 전화 주세요. 출고 장소를 안내해 드려요
