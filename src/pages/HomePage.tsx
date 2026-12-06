@@ -567,12 +567,12 @@ export default function HomePage({
           </>
         )}
       </section>
-      {/* 월별 예약 성장 — 숫자는 constants/bookingGrowth.ts (대표 입력값, 12월은 예상 표기) */}
       <div className="mx-auto mt-12 max-w-lg px-4 md:max-w-3xl lg:max-w-5xl">
-        <HomeBookingGrowth />
-      </div>
-      <div className="mx-auto mt-10 max-w-lg px-4 md:max-w-3xl lg:max-w-5xl">
         <HomeHowItWorks />
+      </div>
+      {/* 감사 문구 + 월별 예약 성장 — 숫자·문구는 constants/bookingGrowth.ts (대표 입력값, 12월은 예상 표기) */}
+      <div className="mx-auto mt-10 max-w-lg px-4 md:max-w-3xl lg:max-w-5xl">
+        <HomeBookingGrowth />
       </div>
       <div className="mx-auto mt-10 max-w-lg px-4 md:max-w-3xl lg:max-w-5xl">
         <HomeYoutubeLive />

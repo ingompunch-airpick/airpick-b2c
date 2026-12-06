@@ -18,6 +18,10 @@ export const BOOKING_GROWTH = {
     { label: '11월', count: 485 },
   ],
   current: { label: '12월', actual: 504, projected: 2000 },
+  /** 제목·감사 문구 — 예약 건수를 「차를 맡긴 건수」처럼 쓰지 않는다(12월 예약 다수는 아직 이용 전) */
+  title: '믿고 맡겨 주셔서 감사합니다',
+  thanks: '6개월 동안 2,200건 넘게 예약해 주셨어요.',
+  promise: '앞으로도 꼼꼼하게 확인한 업체만 소개할게요.',
   /** 큰 숫자 — 실제 누적(예상치 제외)을 내림한 값. 실제 합계보다 크게 쓰지 말 것 */
   totalDisplay: '2,200',
 } as const;

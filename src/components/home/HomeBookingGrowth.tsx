@@ -9,7 +9,7 @@ const fmt = (n: number) => n.toLocaleString('ko-KR');
  * 외부 차트 라이브러리 없이 div 막대.
  */
 export default function HomeBookingGrowth() {
-  const { months, current, asOfLabel, totalDisplay } = BOOKING_GROWTH;
+  const { months, current, asOfLabel, totalDisplay, title, thanks, promise } = BOOKING_GROWTH;
   const max = Math.max(current.projected, current.actual, ...months.map((m) => m.count));
   const pct = (n: number) => `${Math.max((n / max) * 100, 1.5)}%`;
 
@@ -24,11 +24,11 @@ export default function HomeBookingGrowth() {
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="home-growth-title" className="flex items-center gap-1.5 text-[14px] font-semibold text-[#0f1a2e]/60">
-            <TrendingUp size={16} className="text-[#c9a962]" aria-hidden />
-            에어픽 예약 추이
+          <h2 id="home-growth-title" className="flex items-center gap-1.5 text-[17px] font-bold text-[#0f1a2e] md:text-[19px]">
+            <TrendingUp size={18} className="shrink-0 text-[#c9a962]" aria-hidden />
+            {title}
           </h2>
-          <p className="mt-1 text-[26px] font-extrabold leading-tight tracking-tight text-[#0f1a2e] md:text-[30px]">
+          <p className="mt-2 text-[26px] font-extrabold leading-tight tracking-tight text-[#0f1a2e] md:text-[30px]">
             누적 예약 {totalDisplay}건+
           </p>
           <p className="mt-0.5 break-keep text-[13px] font-medium text-[#0f1a2e]/55">
@@ -92,6 +92,13 @@ export default function HomeBookingGrowth() {
           </span>
         </figcaption>
       </figure>
+      <div className="mt-4 rounded-2xl bg-[#f4f5f7] px-4 py-3">
+        <p className="break-keep text-[14px] font-semibold leading-relaxed text-[#0f1a2e] md:text-[15px]">
+          {thanks}
+          <br />
+          {promise}
+        </p>
+      </div>
       <span className="sr-only">실제 누적 예약 {fmt(BOOKING_GROWTH_ACTUAL_TOTAL)}건</span>
     </section>
   );
