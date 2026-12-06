@@ -36,12 +36,19 @@ export default function HomePromiseStrip() {
 
       <ul className="mt-3 grid grid-cols-3 gap-2 md:gap-3">
         {AIRPICK_CARE.items.map((item) => (
-          <li key={item.id} className="rounded-2xl bg-[#f4f5f7] p-2.5 md:p-4">
+          <li key={item.id}>
+            {/* 카드처럼 보여서 누르는 손님이 많다(Clarity 데드 클릭) — 안심케어 해당 항목으로 */}
+            <a
+              href={`${AIRPICK_CARE.href}#${item.id}`}
+              onClick={() => trackCtaClick(`care_${item.id}`, 'home_promise')}
+              className="block h-full rounded-2xl bg-[#f4f5f7] p-2.5 transition-colors hover:bg-[#eceef1] active:bg-[#e6e8ec] md:p-4"
+            >
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0f1a2e] md:h-7 md:w-7">
               <Check size={14} strokeWidth={3} className="text-[#c9a962]" aria-hidden />
             </span>
             <p className="mt-2 break-keep text-[14px] font-bold leading-snug text-[#0f1a2e] md:text-[16px]">{item.title}</p>
             <p className="mt-0.5 break-keep text-[13px] font-medium leading-snug text-[#0f1a2e]/60 md:text-[14px]">{item.short}</p>
+            </a>
           </li>
         ))}
       </ul>

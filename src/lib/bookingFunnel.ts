@@ -19,6 +19,9 @@ export function trackBookingStep(
   if (typeof window === 'undefined' || import.meta.env.DEV) return;
   if (isInternalDevice()) return;
   // Clarity: 이 단계까지 간 녹화만 골라 보기 (예: booking_confirm 후 나간 사람)
+  // 완료는 확인 화면에서만 나온다. Clarity 는 30분 넘게 멈추면 녹화(세션)를 새로 끊는데,
+  // 확인 화면에 오래 머문 뒤 접수하면 새 녹화엔 완료만 남아 「완료 > 확인」이 된다 → 완료 때 확인도 같이 남긴다.
+  if (step === 'done') clarityEvent('booking_confirm');
   clarityEvent(`booking_${step}`);
   const fields = (opts.fields ?? []).slice(0, 8);
   // 같은 탭에서 같은 단계를 여러 번 세지 않는다 (틀린 칸 조합이 바뀌면 따로 센다)

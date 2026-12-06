@@ -77,19 +77,37 @@ export function IntroVideo({
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
+  /**
+   * 영상(약 2MB)은 페이지가 다 뜬 뒤에 받는다 — 첫 화면은 포스터 사진으로 그린다.
+   * 처음부터 받으면 폰에서 앱 코드·포스터와 같이 내려받느라 첫 화면(LCP)이 늦어진다.
+   */
+  const [videoReady, setVideoReady] = useState(
+    () => typeof document !== 'undefined' && document.readyState === 'complete'
+  );
 
   useEffect(() => {
     setFailed(false);
   }, [src]);
 
   useEffect(() => {
+    if (videoReady) return;
+    const go = () => setVideoReady(true);
+    if (document.readyState === 'complete') {
+      go();
+      return;
+    }
+    window.addEventListener('load', go, { once: true });
+    return () => window.removeEventListener('load', go);
+  }, [videoReady]);
+
+  useEffect(() => {
     const el = ref.current;
-    if (!el || reducedMotion || failed) return;
+    if (!el || reducedMotion || failed || !videoReady) return;
     el.muted = true;
     void el.play().catch(() => {
       /* autoplay blocked — poster remains */
     });
-  }, [src, reducedMotion, failed]);
+  }, [src, reducedMotion, failed, videoReady]);
 
   if (reducedMotion || failed) {
     return (
@@ -101,13 +119,13 @@ export function IntroVideo({
     <video
       ref={ref}
       className={className}
-      src={src}
+      src={videoReady ? src : undefined}
       poster={poster}
       muted
       playsInline
       loop
-      autoPlay
-      preload="auto"
+      autoPlay={videoReady}
+      preload={videoReady ? 'auto' : 'none'}
       aria-hidden
       onError={() => setFailed(true)}
     />

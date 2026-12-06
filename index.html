@@ -2,6 +2,8 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
+    <!-- viewport 는 맨 위에: 아래 이미지 미리 받기(media)가 폰 화면 폭으로 판단되게 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <script>
       // 앱이 뜨기 전 잠깐: JS가 도는 브라우저에서는 SEO용 본문(prerender-home)을 감추고 위 띠만 보여 준다.
       // (본문 → 회색 뼈대 → 홈으로 화면이 번쩍이며 바뀌던 것 방지. 크롤러는 JS 없이 본문을 그대로 읽는다)
@@ -47,7 +49,9 @@
         href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css"
     /></noscript>
     <link rel="preload" as="image" href="/brand-mark-gold.webp?v=10" type="image/webp" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- 홈 첫 화면 큰 사진(LCP) — 앱 코드가 뜨기 전에 미리 받는다. 홈 배너(HomeBrandHero)와 같은 주소·같은 768px 기준 -->
+    <link rel="preload" as="image" href="/brand/intro-mobile-poster.webp" type="image/webp" media="(max-width: 767px)" fetchpriority="high" />
+    <link rel="preload" as="image" href="/brand/intro-desktop-poster.webp" type="image/webp" media="(min-width: 768px)" fetchpriority="high" />
     <meta name="theme-color" content="#0f1a2e" />
     <meta
       name="description"

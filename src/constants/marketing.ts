@@ -307,8 +307,8 @@ export const BRAND_INTRO = {
   /** public/brand — PC 16:9 / 모바일 9:16 */
   videoDesktop: '/brand/intro-desktop.mp4',
   videoMobile: '/brand/intro-mobile.mp4',
-  posterDesktop: '/brand/intro-desktop-poster.jpg',
-  posterMobile: '/brand/intro-mobile-poster.jpg',
+  posterDesktop: '/brand/intro-desktop-poster.webp',
+  posterMobile: '/brand/intro-mobile-poster.webp',
 } as const;
 
 /**

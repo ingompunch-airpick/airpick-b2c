@@ -307,3 +307,6 @@ html.has-dock .app-dock {
 .fact-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; padding: 0; }
 .fact-chips li { margin: 0; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px;
   background: var(--sub); color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.4; }
+
+/* 홈 안심케어 칸에서 #verified 같은 주소로 들어올 때 위 띠에 제목이 가리지 않게 */
+.section h2[id] { scroll-margin-top: 80px; }

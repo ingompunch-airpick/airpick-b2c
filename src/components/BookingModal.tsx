@@ -287,6 +287,11 @@ export default function BookingModal({
   const [heardFromOtherOpen, setHeardFromOtherOpen] = useState(false);
   const [heardFromOther, setHeardFromOther] = useState('');
   const [confirming, setConfirming] = useState(() => draftFor(company.id)?.confirmed === true);
+  // 확인 화면이 뜬 때마다 기록 — 「다음」을 누른 경우뿐 아니라 임시저장으로 확인 화면이 바로 열린 경우
+  // (창을 닫았다 다시 열기·새로고침·카카오 로그인 복귀)도 센다. 안 그러면 완료가 확인보다 많게 잡힌다.
+  useEffect(() => {
+    if (confirming) trackBookingStep('confirm', { companyId: company.id });
+  }, [confirming, company.id]);
   const [guestMode, setGuestMode] = useState(false);
   /** 일정이 이미 지난 시간이면 일정 수정 칸을 열어 둔다 */
   const [editSchedule, setEditSchedule] = useState(() => !checkBookingTimes(search).ok);
@@ -628,7 +633,6 @@ export default function BookingModal({
     setError('');
     setShowInvalid(false);
     setConfirming(true);
-    trackBookingStep('confirm', { companyId: company.id });
   };
 
   const backToForm = () => {
