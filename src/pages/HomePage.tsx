@@ -23,6 +23,7 @@ import HomeFaq from '../components/home/HomeFaq';
 import HomeBrandHero from '../components/home/HomeBrandHero';
 import HomePromiseStrip from '../components/home/HomePromiseStrip';
 import HomeHowItWorks from '../components/home/HomeHowItWorks';
+import HomeBookingGrowth from '../components/home/HomeBookingGrowth';
 import { PRICE_INCLUSION } from '../constants/marketing';
 import SiteNoticeBanner from '../components/SiteNoticeBanner';
 import HomeYoutubeLive from '../components/home/HomeYoutubeLive';
@@ -566,7 +567,11 @@ export default function HomePage({
           </>
         )}
       </section>
+      {/* 월별 예약 성장 — 숫자는 constants/bookingGrowth.ts (대표 입력값, 12월은 예상 표기) */}
       <div className="mx-auto mt-12 max-w-lg px-4 md:max-w-3xl lg:max-w-5xl">
+        <HomeBookingGrowth />
+      </div>
+      <div className="mx-auto mt-10 max-w-lg px-4 md:max-w-3xl lg:max-w-5xl">
         <HomeHowItWorks />
       </div>
       <div className="mx-auto mt-10 max-w-lg px-4 md:max-w-3xl lg:max-w-5xl">
