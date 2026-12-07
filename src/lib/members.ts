@@ -151,8 +151,21 @@ export async function applyKakaoLogin(): Promise<MemberSession> {
   return readMember() ?? session;
 }
 
+/**
+ * 저장을 한 줄로 세운다. 카카오 로그인 복귀 때 App·예약 창이 거의 동시에 저장하면
+ * 둘 다 "문서 없음"으로 읽고 createdAt을 각자 지금 시각으로 보내, 두 번째 쓰기가
+ * 규칙(createdAt 유지)에 걸려 권한 오류가 났다. 앞 저장이 끝난 뒤 다시 읽고 쓴다.
+ */
+let memberSaveQueue: Promise<unknown> = Promise.resolve();
+
 /** Firestore `members/{uid}` — 카카오 로그인 회원. 이 브라우저 캐시와 같이 갱신한다. */
-export async function saveKakaoMember(session: MemberSession): Promise<void> {
+export function saveKakaoMember(session: MemberSession): Promise<void> {
+  const run = memberSaveQueue.catch(() => undefined).then(() => saveKakaoMemberNow(session));
+  memberSaveQueue = run;
+  return run;
+}
+
+async function saveKakaoMemberNow(session: MemberSession): Promise<void> {
   const now = new Date().toISOString();
   await auth.authStateReady();
   const user = auth.currentUser;
