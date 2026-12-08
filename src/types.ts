@@ -121,9 +121,6 @@ export interface Company {
   /** 실내·야외 따로 막은 입고일 (B2B 날짜 마감). 있으면 blockedDates 대신 이것을 본다 */
   blockedDatesIndoor?: string[];
   blockedDatesOutdoor?: string[];
-  /** 파트너스 접수 표 「에어픽」 칸 — 켜져 있으면 날짜와 상관없이 그 종류는 이 사이트에서 새 예약 불가 */
-  airpickClosedIndoor?: boolean;
-  airpickClosedOutdoor?: boolean;
   /** 날짜·터미널·시간대·입고/출고별 마감 (B2B 날짜 마감) */
   scheduleBlocks?: ScheduleBlockRule[];
   /** 하루 입고 대수 제한 */

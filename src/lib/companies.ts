@@ -137,8 +137,6 @@ function normalizeCompany(id: string, data: Record<string, unknown>): Company | 
         : Number(data.maxCarsPerHour) || undefined,
     blockedDatesIndoor: withAirpickClosures(data).blockedDatesIndoor,
     blockedDatesOutdoor: withAirpickClosures(data).blockedDatesOutdoor,
-    airpickClosedIndoor: data.airpickClosedIndoor === true,
-    airpickClosedOutdoor: data.airpickClosedOutdoor === true,
     scheduleBlocks: readScheduleBlocks(data.scheduleBlocks),
     dailyIntakeCapEnabled: data.dailyIntakeCapEnabled === true,
     maxCarsPerDay: capNumber(data.maxCarsPerDay),

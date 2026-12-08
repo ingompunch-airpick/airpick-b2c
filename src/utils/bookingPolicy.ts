@@ -143,9 +143,6 @@ type PolicyCompany = {
   blockedDates?: string[];
   blockedDatesIndoor?: string[];
   blockedDatesOutdoor?: string[];
-  /** 에어픽 사이트 예약만 실내·야외 따로 마감 — 서버 bookingPolicy.airpickSideClosed 와 같다 */
-  airpickClosedIndoor?: boolean;
-  airpickClosedOutdoor?: boolean;
   scheduleBlocks?: ScheduleBlockRule[];
   sameDayBookingBlocked?: boolean;
   bookingLeadHours?: number;
@@ -183,10 +180,6 @@ export function checkCompanyForSearch(company: PolicyCompany, search: PolicySear
     search.departureTime ?? ''
   );
   if (!base.allowed) return base;
-  const indoor = search.isIndoor !== false;
-  if (indoor ? company.airpickClosedIndoor === true : company.airpickClosedOutdoor === true) {
-    return { allowed: false, reason: 'capacity', note: indoor ? '실내 마감' : '야외 마감' };
-  }
   const rule = matchScheduleBlock(company.scheduleBlocks, {
     departureDate: search.departureDate,
     departureTime: search.departureTime,
