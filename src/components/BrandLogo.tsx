@@ -66,7 +66,7 @@ export default function BrandLogo({ variant = 'light' }: { variant?: BrandLogoVa
           darkWordmark ? 'text-white' : 'text-[#0f1a2e]'
         )}
       >
-        AIRPICK 공항주차
+        AIRPICK 주차비교
       </span>
     </BrandLogoLink>
   );
