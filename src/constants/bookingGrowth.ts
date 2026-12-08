@@ -7,8 +7,8 @@
  *   예상치는 화면에서 점선·연한 색 + 「예상」 표기로 실제와 구분한다. 월이 끝나면 months로 옮기고 실제 숫자로 바꿀 것.
  */
 export const BOOKING_GROWTH = {
-  /** 기준일 — 화면에 「12월 6일 기준」으로 표시 */
-  asOfLabel: '12월 6일 기준',
+  /** 기준일 — 화면에 「12월 8일 기준」으로 표시 */
+  asOfLabel: '12월 8일 기준',
   months: [
     { label: '6월', count: 79 },
     { label: '7월', count: 178 },
@@ -17,13 +17,13 @@ export const BOOKING_GROWTH = {
     { label: '10월', count: 370 },
     { label: '11월', count: 485 },
   ],
-  current: { label: '12월', actual: 504, projected: 2000 },
+  current: { label: '12월', actual: 952, projected: 2000 },
   /** 제목·감사 문구 — 예약 건수를 「차를 맡긴 건수」처럼 쓰지 않는다(12월 예약 다수는 아직 이용 전) */
   title: '믿고 맡겨 주셔서 감사합니다',
-  thanks: '6개월 동안 2,200건 넘게 예약해 주셨어요.',
+  thanks: '6개월 동안 2,700건 넘게 예약해 주셨어요.',
   promise: '앞으로도 꼼꼼하게 확인한 업체만 소개할게요.',
   /** 큰 숫자 — 실제 누적(예상치 제외)을 내림한 값. 실제 합계보다 크게 쓰지 말 것 */
-  totalDisplay: '2,200',
+  totalDisplay: '2,700',
 } as const;
 
 /** 실제 누적 예약(예상치 제외) */
