@@ -2,7 +2,7 @@ import * as PortOne from '@portone/browser-sdk/v2';
 import { APP_CONFIG } from '../constants/appConfig';
 
 /** 결제 채널: 포트원 → 토스페이먼츠만 (이니시스·KPN 폐기) */
-const DEFAULT_ORDER_NAME = '에어픽 공항주차 예약';
+const DEFAULT_ORDER_NAME = '에어픽 파킹 예약';
 
 /**
  * 지금 모드에 맞는 채널 키 — live 면 실연동 채널, 그 밖엔 테스트 채널.

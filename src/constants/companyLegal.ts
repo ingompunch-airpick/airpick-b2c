@@ -4,7 +4,7 @@ export const COMPANY_LEGAL = {
   /** 대외 브랜드명 */
   serviceName: '에어픽',
   /** 운영·사업자 상호 — 사업자등록증 표기 그대로 */
-  name: '에어픽 공항주차',
+  name: '에어픽 파킹',
   registrationNumber: '776-32-01655',
   representative: '김인원',
   /** 사업자등록증 사업장 소재지 그대로 */
@@ -67,7 +67,7 @@ export const AIRPICK_DEFINITION_META =
   '에어픽은 사업자·보험·주차장을 확인한 인천공항 사설 주차대행만 비교·예약합니다. 1·2터미널, 야외 3일 4만 원·실내 3일 5만 원부터(업체·옵션별 상이). 당일 예약 가능, 입고 24시간 전까지 무료 취소.';
 
 /** 홈 document.title · index.html title 과 동일하게 유지. 화면 로고와는 별개 */
-export const AIRPICK_HOME_DOCUMENT_TITLE = '에어픽 공항주차 | 인천공항 주차대행·발렛 비교·예약 (1·2터미널)';
+export const AIRPICK_HOME_DOCUMENT_TITLE = '에어픽 파킹 | 인천공항 주차대행·발렛 비교·예약 (1·2터미널)';
 
 /** 고객 화면용 한 줄 */
 export const AIRPICK_CUSTOMER_PITCH =

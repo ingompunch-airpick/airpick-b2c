@@ -35,7 +35,7 @@ function BrandLogoLink({
     <a
       href="/"
       className={cn('flex items-center', className)}
-      aria-label="에어픽 공항주차"
+      aria-label="에어픽 파킹"
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
         e.preventDefault();
