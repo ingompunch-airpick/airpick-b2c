@@ -143,6 +143,9 @@ type PolicyCompany = {
   blockedDates?: string[];
   blockedDatesIndoor?: string[];
   blockedDatesOutdoor?: string[];
+  /** 실내·야외 만차 스위치 — 서버 bookingPolicy.sideFull 과 같다 */
+  indoorFull?: boolean;
+  outdoorFull?: boolean;
   scheduleBlocks?: ScheduleBlockRule[];
   sameDayBookingBlocked?: boolean;
   bookingLeadHours?: number;
@@ -180,6 +183,10 @@ export function checkCompanyForSearch(company: PolicyCompany, search: PolicySear
     search.departureTime ?? ''
   );
   if (!base.allowed) return base;
+  const indoor = search.isIndoor !== false;
+  if (indoor ? company.indoorFull === true : company.outdoorFull === true) {
+    return { allowed: false, reason: 'capacity', note: indoor ? '실내 마감' : '야외 마감' };
+  }
   const rule = matchScheduleBlock(company.scheduleBlocks, {
     departureDate: search.departureDate,
     departureTime: search.departureTime,
