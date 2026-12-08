@@ -73,7 +73,7 @@ export default function CompanyCard({
         {soldOut ? (
           <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-2xl bg-white/70">
             <span className="flex flex-col items-center gap-1">
-              <span className="rounded-lg bg-ink/80 px-2.5 py-1 text-sm font-black tracking-wide text-white shadow-sm">
+              <span className="rounded-lg bg-[#E5484D] px-2.5 py-1 text-sm font-black tracking-wide text-white shadow-sm">
                 {soldOutLabel}
               </span>
             </span>
@@ -149,7 +149,7 @@ export default function CompanyCard({
       {soldOut ? (
         <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-white/70">
           <span className="flex flex-col items-center gap-1.5">
-            <span className="rounded-xl bg-ink/85 px-4 py-2 text-lg font-black tracking-wider text-white shadow-md ring-1 ring-white/20">
+            <span className="rounded-xl bg-[#E5484D] px-4 py-2 text-lg font-black tracking-wider text-white shadow-md ring-1 ring-white/20">
               {soldOutLabel}
             </span>
           </span>

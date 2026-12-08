@@ -845,11 +845,10 @@ function PriceList({
           <article
             key={company.id}
             className={cn(
-              'relative flex h-full w-full flex-col overflow-hidden rounded-2xl bg-white text-left ring-1 ring-[#0f1a2e]/10',
-              soldOut && 'opacity-40'
+              'relative flex h-full w-full flex-col overflow-hidden rounded-2xl bg-white text-left ring-1 ring-[#0f1a2e]/10'
             )}
           >
-            <div className="relative h-28 w-full shrink-0 bg-[#0f1a2e] sm:h-36">
+            <div className={cn('relative h-28 w-full shrink-0 bg-[#0f1a2e] sm:h-36', soldOut && 'opacity-40')}>
               {thumb ? (
                 <img
                   src={thumb}
@@ -868,7 +867,12 @@ function PriceList({
                 </div>
               )}
             </div>
-            <div className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col px-4 py-4">
+            <div
+              className={cn(
+                'relative z-10 flex min-h-0 min-w-0 flex-1 flex-col px-4 py-4',
+                soldOut && 'opacity-40'
+              )}
+            >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="text-[18px] font-bold leading-snug text-[#0f1a2e]">
@@ -972,10 +976,8 @@ function PriceList({
 
               <div className="mt-auto border-t border-[#0f1a2e]/8 pt-3">
                 {soldOut ? (
-                  <div>
-                    {/* 대표 결정 12-08: 이유 문구 없이 「만차」만 */}
-                    <p className="text-[17px] font-bold text-[#0f1a2e]">만차</p>
-                  </div>
+                  // 「만차」 배지는 카드 위에 따로 띄움 (흐리게 하지 않음)
+                  <div className="h-[30px]" aria-hidden />
                 ) : (
                   <>
                     <div className="mb-3 text-left">
@@ -1016,6 +1018,14 @@ function PriceList({
                 )}
               </div>
             </div>
+            {soldOut ? (
+              // 대표 결정 12-08: 이유 문구 없이 「만차」만, 카드는 흐리게 두고 배지만 또렷하게
+              <span className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
+                <span className="rounded-xl bg-[#E5484D] px-5 py-2 text-[18px] font-black tracking-wider text-white shadow-lg ring-1 ring-white/30">
+                  만차
+                </span>
+              </span>
+            ) : null}
           </article>
         );
       })}
