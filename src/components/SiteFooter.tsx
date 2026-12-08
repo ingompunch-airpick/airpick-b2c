@@ -149,6 +149,10 @@ export default function SiteFooter({ tone = 'default' }: { tone?: 'default' | 'p
         {FOOTER_INTERMEDIARY_NOTICE}
       </p>
 
+      <p className="mt-2 text-[12px] font-medium leading-relaxed text-muted-light">
+        에어픽에는 공항 외부 주차장에 차량을 보관하고, 공항 안에서 영업하지 않는 업체만 입점해 있습니다.
+      </p>
+
       <p className="mt-2 text-[12px] font-medium text-muted-light">
         © {COMPANY_LEGAL.name}. All rights reserved. · 고객센터 {COMPANY_LEGAL.supportHours}
       </p>

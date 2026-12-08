@@ -53,6 +53,7 @@ export const LEGAL_SITE_FOOTER_HTML = `
           <span aria-hidden="true"> | </span>
           <a href="https://map.naver.com/p/entry/place/2092034311" target="_blank" rel="noopener noreferrer me">네이버 플레이스</a>
         </p>
+        <p class="airport-outside-note" style="font-size:12px;color:#9ca3af;">에어픽에는 공항 외부 주차장에 차량을 보관하고, 공항 안에서 영업하지 않는 업체만 입점해 있습니다.</p>
         <p>© 에어픽 공항주차. All rights reserved.</p>
       </footer>
 `.trim();
