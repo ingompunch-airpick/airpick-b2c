@@ -30,10 +30,9 @@ export const COMPANY_LEGAL = {
   /** 고객센터 운영 시간 */
   supportHours: '09:00 ~ 18:00',
   /**
-   * 통신판매업 신고번호. 확정 전 「신고 진행 중」— 가짜 번호 금지.
-   * 신고 후 실제 번호 문자열로 교체.
+   * 통신판매업 신고번호 (정부24 발급, 2026-12-10).
    */
-  mailOrderNumber: '신고 진행 중' as string | null,
+  mailOrderNumber: '2026-인천영종-0355' as string | null,
   /** 약관·방침 시행일 표기 */
   policyEffectiveDate: '2026년 7월 1일',
 } as const;

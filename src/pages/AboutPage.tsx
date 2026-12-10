@@ -136,6 +136,9 @@ export default function AboutPage({ onBack }: { onBack: () => void }) {
             <InfoRow label="서비스명" value={COMPANY_LEGAL.serviceName} />
             <InfoRow label="대표" value={COMPANY_LEGAL.representative} />
             <InfoRow label="사업자등록번호" value={COMPANY_LEGAL.registrationNumber} />
+            {COMPANY_LEGAL.mailOrderNumber ? (
+              <InfoRow label="통신판매업 신고번호" value={COMPANY_LEGAL.mailOrderNumber} />
+            ) : null}
             <InfoRow label="주소" value={COMPANY_LEGAL.address} />
             <InfoRow
               label="이메일"
