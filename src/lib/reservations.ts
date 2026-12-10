@@ -302,7 +302,7 @@ export function subscribeReservation(
 
 /** 조회·취소 비밀번호 연속 실패(429) — 화면 공통 문구 */
 export const PASSWORD_RATE_LIMIT_MESSAGE =
-  '비밀번호를 여러 번 틀렸어요. 5분 뒤 다시 시도하거나, 카카오 알림톡의 접수증 보기로 확인해 주세요. 고객센터 0507-1328-5746 (09:00~18:00)';
+  '비밀번호를 여러 번 틀렸어요. 30분 뒤 다시 시도하거나, 카카오 알림톡의 접수증 보기로 확인해 주세요. 고객센터 0507-1328-5746 (09:00~18:00)';
 
 export class PasswordRateLimitedError extends Error {
   readonly code = 'rate_limited' as const;
