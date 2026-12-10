@@ -1,6 +1,7 @@
 import { normalizeIsoDate } from './verification';
 import type { Company, CompanyInsurance, Reservation } from '../types';
 import { formatCoverageLimitDisplay } from './coverageLimitDisplay';
+import { publicCompanyDocUrl } from './publicDocUrl';
 
 const INSURANCE_DISCLAIMER =
   '보험 적용·보상 범위는 해당 업체와 보험사 약관에 따릅니다.';
@@ -37,7 +38,10 @@ export interface InsuranceDisplay {
   certificateUrl?: string;
 }
 
-function parseInsuranceObject(raw: Record<string, unknown>): CompanyInsurance | undefined {
+function parseInsuranceObject(
+  raw: Record<string, unknown>,
+  companyId: string
+): CompanyInsurance | undefined {
   if (raw.enrolled === false) {
     return { enrolled: false };
   }
@@ -63,11 +67,11 @@ function parseInsuranceObject(raw: Record<string, unknown>): CompanyInsurance | 
       coverageLimitWon !== undefined && !Number.isNaN(coverageLimitWon)
         ? coverageLimitWon
         : undefined,
-    certificateUrl: (() => {
-      const url = raw.certificateUrl ?? raw.policyDocumentUrl ?? raw.certificateImageUrl;
-      const s = url ? String(url).trim() : '';
-      return s || undefined;
-    })(),
+    // 공개용 가린 사본만 보여 준다
+    certificateUrl: publicCompanyDocUrl(
+      raw.certificateUrl ?? raw.policyDocumentUrl ?? raw.certificateImageUrl,
+      companyId
+    ),
     periodStart: normalizeIsoDate(raw.periodStart) || undefined,
     periodEnd: normalizeIsoDate(raw.periodEnd) || undefined,
     updatedAt: raw.updatedAt ? String(raw.updatedAt) : undefined,
@@ -76,10 +80,11 @@ function parseInsuranceObject(raw: Record<string, unknown>): CompanyInsurance | 
 
 /** Firestore companies / reservations → 통일 insurance 객체 */
 export function parseInsuranceFromFirestore(
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
+  companyId: string
 ): CompanyInsurance | undefined {
   if (data.insurance && typeof data.insurance === 'object') {
-    return parseInsuranceObject(data.insurance as Record<string, unknown>);
+    return parseInsuranceObject(data.insurance as Record<string, unknown>, companyId);
   }
 
   if (data.hasInsurance === false) {

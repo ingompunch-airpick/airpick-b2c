@@ -75,7 +75,6 @@ export default function BookingPartnerSummary({
   const businessUrl = company.verificationDocuments?.businessRegistrationUrl?.trim();
   /** 통신판매 신원정보 (상호·대표·사업자등록번호·신고번호·사업장·이메일) */
   const biz = company.businessRegistration;
-  const contractUrl = company.verificationDocuments?.parkingContractUrl?.trim();
   const certificateUrl = insurance?.certificateUrl?.trim();
   const tel = buildTelHref(company.phone);
 
@@ -84,7 +83,7 @@ export default function BookingPartnerSummary({
   const insuranceExpired = !!view?.insuranceExpired;
   const checks = {
     business: { verifiedOn: view?.business, hasInfo: !!(businessUrl || company.representative) },
-    parking: { verifiedOn: view?.parking, hasInfo: !!contractUrl },
+    parking: { verifiedOn: view?.parking },
     insurance: {
       verifiedOn: insuranceExpired ? undefined : view?.insurance?.verifiedOn,
       hasInfo: !insuranceExpired && !!insuranceLine,
@@ -202,14 +201,9 @@ export default function BookingPartnerSummary({
                 ) : null}
               </li>
             ) : null}
-            {checks.parking.hasInfo || checks.parking.verifiedOn ? (
+            {checks.parking.verifiedOn ? (
               <li>
-                <CheckTitle verifiedOn={checks.parking.verifiedOn} verified="주차장 확인" provided="주차장 계약서" />
-                {contractUrl ? (
-                  <span className="block pl-4">
-                    <DocLink href={contractUrl}>주차장 계약서 보기</DocLink>
-                  </span>
-                ) : null}
+                <CheckTitle verifiedOn={checks.parking.verifiedOn} verified="주차장 확인" provided="주차장" />
               </li>
             ) : null}
             {checks.insurance.hasInfo ? (

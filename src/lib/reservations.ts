@@ -67,7 +67,7 @@ function normalizeReservation(id: string, data: Record<string, unknown>): Reserv
     scratchPhotos,
   });
   const checkOutPhotos = getReservationCheckOutPhotos({ checkOutPhotos: rawCheckOut });
-  const insurance = parseInsuranceFromFirestore(data);
+  const insurance = parseInsuranceFromFirestore(data, String(data.companyId || ''));
 
   const bookingNoRaw = data.bookingNo ? String(data.bookingNo).trim() : '';
   return {

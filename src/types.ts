@@ -16,10 +16,9 @@ export interface CompanyInsurance {
   updatedAt?: string;
 }
 
-/** B2B 입점 심사 서류 — 사업자등록증·주차장 계약서 */
+/** B2B 입점 서류 중 손님에게 공개하는 것 — 사업자등록증 (가린 사본) */
 export interface CompanyVerificationDocuments {
   businessRegistrationUrl?: string;
-  parkingContractUrl?: string;
 }
 
 /** B2B 업체 주차장 (실내·야외 다수) */
