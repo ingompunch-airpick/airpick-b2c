@@ -35,7 +35,7 @@ function BrandLogoLink({
     <a
       href="/"
       className={cn('flex items-center', className)}
-      aria-label="에어픽 파킹"
+      aria-label="에어픽 공항주차"
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
         e.preventDefault();
@@ -66,7 +66,7 @@ export default function BrandLogo({ variant = 'light' }: { variant?: BrandLogoVa
           darkWordmark ? 'text-white' : 'text-[#0f1a2e]'
         )}
       >
-        AIRPICK 주차비교
+        AIRPICK 공항주차
       </span>
     </BrandLogoLink>
   );

@@ -239,7 +239,7 @@ export default defineConfig({
       manifest: {
         name: '에어픽',
         short_name: '에어픽',
-        description: '에어픽 파킹 · 인천공항 주차대행·사설주차장 비교·예약 · 이심(eSIM) 제휴 할인',
+        description: '에어픽 공항주차 · 인천공항 주차대행·사설주차장 비교·예약 · 이심(eSIM) 제휴 할인',
         theme_color: '#0f1a2e',
         background_color: '#EDF4FC',
         display: 'standalone',
