@@ -8,6 +8,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import type { CompanyReview } from '../types';
+import { PASSWORD_RATE_LIMIT_MESSAGE } from './reservations';
 import { publicCarMask } from '../utils/carMask';
 
 export interface CompanyReviewSnapshot {
@@ -222,6 +223,8 @@ export async function submitCompanyReview(
   switch (error) {
     case 'invalid_password':
       throw new Error('예약 비밀번호가 일치하지 않습니다.');
+    case 'rate_limited':
+      throw new Error(PASSWORD_RATE_LIMIT_MESSAGE);
     case 'already_reviewed':
       throw new Error('이미 후기를 작성한 예약입니다.');
     case 'not_reviewable':

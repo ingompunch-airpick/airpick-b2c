@@ -72,7 +72,7 @@ function normalizeCompany(id: string, data: Record<string, unknown>): Company | 
   if (!name) return null;
   if (data.status === 'suspended') return null;
 
-  const insurance = parseInsuranceFromFirestore(data);
+  const insurance = parseInsuranceFromFirestore(data, id);
 
   const imageUrlsRaw = Array.isArray(data.image_urls)
     ? (data.image_urls as unknown[])
@@ -183,7 +183,7 @@ function normalizeCompany(id: string, data: Record<string, unknown>): Company | 
       ? String(data.outdoorPricingProfile)
       : undefined,
     insurance,
-    verificationDocuments: parseVerificationDocuments(data),
+    verificationDocuments: parseVerificationDocuments(data, id),
     verificationView: parseVerificationView(data),
     hasInsurance: insurance?.enrolled,
     insuranceProvider: insurance?.provider,

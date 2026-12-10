@@ -1,4 +1,4 @@
-import { Building2, Cctv, ExternalLink, FileText, MapPin, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Building2, Cctv, ExternalLink, MapPin, ShieldAlert, ShieldCheck } from 'lucide-react';
 import type { Company } from '../types';
 import { displayCoverageLimitText, INSURANCE_DISCLAIMER } from '../utils/insurance';
 import { displayInsuranceLabel } from '../utils/trust';
@@ -6,7 +6,6 @@ import {
   companyHasVerificationDocuments,
   hasBusinessRegistrationDocument,
   hasInsuranceCertificate,
-  hasParkingContractDocument,
 } from '../utils/verificationDocuments';
 import { cn } from '../utils/cn';
 import { formatDotDate } from '../utils/verification';
@@ -91,7 +90,6 @@ export default function CompanyVerificationDocuments({
   if (!companyHasVerificationDocuments(company) && !insuranceExpired && !hasRecords) return null;
 
   const businessUrl = company.verificationDocuments?.businessRegistrationUrl?.trim();
-  const contractUrl = company.verificationDocuments?.parkingContractUrl?.trim();
   const insuranceLabel = displayInsuranceLabel(company);
   const productName = company.insurance?.productName?.trim();
   const certificateUrl = company.insurance?.certificateUrl?.trim();
@@ -128,15 +126,6 @@ export default function CompanyVerificationDocuments({
             checkedOn={view?.business}
             href={businessUrl}
             linkLabel="사업자등록증 보기"
-          />
-        ) : null}
-
-        {hasParkingContractDocument(company) && contractUrl ? (
-          <DocumentRow
-            icon={FileText}
-            title="주차장 계약서"
-            href={contractUrl}
-            linkLabel="주차장 계약서 보기"
           />
         ) : null}
 
