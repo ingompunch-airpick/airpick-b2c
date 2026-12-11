@@ -2,7 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { fetchCompanyById } from '../lib/companies';
 import { fetchPublicReceipt } from '../lib/receipt';
 import type { ReceiptPublic } from '../types/receipt';
-import { itchaHandoffPlace } from '../data/itchaPickup';
+import {
+  itchaHandoffPlace,
+  itchaWalkVideos,
+  youtubeEmbedUrl,
+  youtubeWatchUrl,
+} from '../data/itchaPickup';
 import { visibleParkingProducts } from '../utils/parkingProducts';
 import {
   DIRECTIONS_PLACES,
@@ -265,6 +270,49 @@ function HandoffPage({
   );
 }
 
+/** 가유·시즌·안녕: 주차한 뒤 만나는 곳까지 걸어가는 영상 */
+function WalkVideoSection({ walk }: { walk: NonNullable<ReturnType<typeof itchaWalkVideos>> }) {
+  return (
+    <section className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm space-y-3">
+      <div>
+        <p className="text-[13px] font-bold text-stone-400">주차한 뒤 만나는 곳</p>
+        <p className="mt-1 text-[15px] font-black text-stone-900">{walk.place}</p>
+        <p className="mt-1 text-[13px] font-semibold leading-relaxed text-stone-500">
+          단기주차장에 차를 세운 뒤, 영상을 따라 걸어오세요.
+        </p>
+      </div>
+      <div className="overflow-hidden rounded-xl bg-stone-900">
+        <iframe
+          className="aspect-video w-full"
+          src={youtubeEmbedUrl(walk.departureId)}
+          title={`${walk.place} 가는 길 영상`}
+          loading="lazy"
+          allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+          allowFullScreen
+        />
+      </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-bold">
+        <a
+          href={youtubeWatchUrl(walk.departureId)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-brand underline underline-offset-2"
+        >
+          유튜브에서 크게 보기
+        </a>
+        <a
+          href={youtubeWatchUrl(walk.arrivalId)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-brand underline underline-offset-2"
+        >
+          귀국 때 차 찾으러 가는 길
+        </a>
+      </div>
+    </section>
+  );
+}
+
 function TokenDirectionsPage({ token }: { token: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -339,6 +387,10 @@ function TokenDirectionsPage({ token }: { token: string }) {
   }
 
   const meta = handoff ? HANDOFF_PAGE[handoff] : null;
+  const walk =
+    handoff === 'drop'
+      ? itchaWalkVideos(receipt.companyId, receipt.companyName, receipt.departureTerminal)
+      : null;
 
   return (
     <div className="min-h-dvh bg-[#f4efe6] px-4 py-6">
@@ -376,6 +428,8 @@ function TokenDirectionsPage({ token }: { token: string }) {
             <MapButtons place={place} />
           </section>
         ) : null}
+
+        {walk ? <WalkVideoSection walk={walk} /> : null}
 
         <a
           href={`/r/${encodeURIComponent(token)}`}
