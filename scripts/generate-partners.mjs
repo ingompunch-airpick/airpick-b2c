@@ -433,6 +433,9 @@ function distributionHtml(dist) {
         </table>`;
 }
 
+/** 업체 페이지에서 처음 펼쳐 보이는 후기 수 */
+const REVIEW_VISIBLE_COUNT = 10;
+
 function reviewListHtml(recent) {
   if (!Array.isArray(recent) || recent.length === 0) {
     return '<p class="note">아직 공개된 실후기가 없습니다.</p>';
@@ -467,12 +470,25 @@ function reviewListHtml(recent) {
           ${photoBlock}
         </li>`;
     })
-    .filter(Boolean)
-    .join('\n        ');
+    .filter(Boolean);
+
+  // 처음 REVIEW_VISIBLE_COUNT건만 펼쳐 보이고 나머지는 <details>로 접는다.
+  // 접힌 후기도 HTML 본문에 그대로 들어 있어 검색엔진·AI가 모두 읽을 수 있다.
+  const visible = items.slice(0, REVIEW_VISIBLE_COUNT);
+  const hidden = items.slice(REVIEW_VISIBLE_COUNT);
+  const moreBlock = hidden.length
+    ? `
+      <details class="review-more">
+        <summary>후기 ${hidden.length}건 더 보기</summary>
+        <ol start="${visible.length + 1}">
+        ${hidden.join('\n        ')}
+        </ol>
+      </details>`
+    : '';
 
   return `<ol>
-        ${items}
-      </ol>`;
+        ${visible.join('\n        ')}
+      </ol>${moreBlock}`;
 }
 
 const NEW_PARTNER_REVIEW_NOTE = '신규 입점';
@@ -488,10 +504,14 @@ function reviewsSectionHtml(bundle) {
   }
   const avg = Number(bundle.averageRating);
   const count = Number(bundle.reviewCount);
+  const shown = Array.isArray(bundle.recent) ? bundle.recent.length : 0;
+  const shownNote =
+    shown > 0 && shown < count ? `<p class="note">전체 ${count}건 중 최근 ${shown}건을 보여 드립니다.</p>` : '';
   return `
       <section class="section" id="reviews">
         <h2>이용 고객 실후기</h2>
         <p class="answer"><strong>${esc(starsLabel(avg))} · ${count}건</strong> (에어픽 출고 완료 예약 고객)</p>
+        ${shownNote}
         ${distributionHtml(bundle.ratingDistribution)}
         ${reviewListHtml(bundle.recent)}
         <p class="note">출고 완료 예약 고객만 작성합니다. 시드·가짜 별점은 사용하지 않습니다.</p>
