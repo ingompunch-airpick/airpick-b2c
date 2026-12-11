@@ -55,3 +55,44 @@ export function handoffSpecificPlace(input: {
   if (input.faceToFace) return undefined;
   return itchaHandoffPlace(input.companyId, input.companyName, input.terminal) || input.fallback || undefined;
 }
+
+/**
+ * 가유·시즌·안녕 — 주차한 뒤 만나는 곳까지 걸어가는 영상 (업체가 찍은 유튜브).
+ * 예전엔 B2B 접수증 「가는 길 보기」 링크였고, 이제 알림톡 「가는 길」 페이지에만 보여 준다.
+ */
+const WALK_VIDEO_IDS = {
+  T1: { departure: '1rMJdalTz2o', arrival: 'A6KbdA_Wo4w' },
+  T2: { departure: '9TQLX_51n6o', arrival: 'Jrd5I7TXe9U' },
+} as const;
+
+export type ItchaWalkVideos = {
+  terminal: 'T1' | 'T2';
+  /** 만나는 곳 (예: 2터미널 2층 서편 146) */
+  place: string;
+  departureId: string;
+  arrivalId: string;
+};
+
+export function itchaWalkVideos(
+  companyId: string | undefined,
+  companyName: string | undefined,
+  terminal: string | undefined
+): ItchaWalkVideos | null {
+  if (!isItchaCompany(companyId, companyName)) return null;
+  const key = terminalKey(terminal);
+  if (!key) return null;
+  return {
+    terminal: key,
+    place: PLACE[key],
+    departureId: WALK_VIDEO_IDS[key].departure,
+    arrivalId: WALK_VIDEO_IDS[key].arrival,
+  };
+}
+
+export function youtubeWatchUrl(id: string): string {
+  return `https://youtu.be/${id}`;
+}
+
+export function youtubeEmbedUrl(id: string): string {
+  return `https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1`;
+}
