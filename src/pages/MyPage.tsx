@@ -795,7 +795,7 @@ export default function MyPage({
                 <p className="mt-0.5 text-[12px] font-medium leading-snug text-white/55">
                   {pointBalance >= POINT_STEP_WON
                     ? '다음 예약에서 1,000P 단위로 사용'
-                    : '출고 완료 1,000P · 후기 1,000P'}
+                    : '적립 종료 · 남은 포인트는 상품권으로 드려요'}
                 </p>
               </div>
               <button

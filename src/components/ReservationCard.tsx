@@ -492,7 +492,7 @@ export default function ReservationCard({
               className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0f1a2e] py-2.5 text-[13px] font-bold text-white"
             >
               <Star size={14} strokeWidth={2.25} />
-              {memberReview ? '후기 쓰고 1,000P 받기' : '후기 작성'}
+              후기 작성
             </button>
           </div>
         ) : null}
@@ -753,7 +753,7 @@ export default function ReservationCard({
             className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0f1a2e] py-2.5 text-[13px] font-bold text-white"
           >
             <Star size={14} strokeWidth={2.25} />
-            {memberReview ? '후기 쓰고 1,000P 받기' : '후기 작성'}
+            후기 작성
           </button>
         </div>
       )}
