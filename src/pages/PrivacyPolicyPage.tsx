@@ -89,7 +89,7 @@ export default function PrivacyPolicyPage({ onBack }: { onBack: () => void }) {
         </PolicySection>
 
         <PolicySection title="5. 결제 정보 · 처리 위탁">
-          결제 처리·취소·환불은 계약 예정 결제대행사에 위탁하며, 카드번호 등은 PG사가 처리하고
+          결제 처리·취소·환불은 토스페이먼츠 주식회사에, 결제 연동은 포트원(PortOne)에 위탁하며, 카드번호 등은 PG사가 처리하고
           회사는 저장하지 않습니다. 예약 알림은 네이버 클라우드에 위탁합니다. Firestore·손님용
           Functions는 Firebase asia-northeast3(서울)을 쓰고, 카카오·익명 로그인은 Firebase
           Authentication(Google LLC, 해외 처리 가능)을 사용합니다. 「항공권·일정표 사진으로

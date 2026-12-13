@@ -1094,10 +1094,6 @@ export default function MyPage({
             <p className="mt-2 px-1 text-[14px] font-semibold text-rose-500">{bookerError}</p>
           ) : null}
           <div className="mt-2 flex justify-end gap-2 px-1 text-[13px] font-medium text-[#0f1a2e]/40">
-            <button type="button" onClick={logout} className="hover:text-[#0f1a2e]/70">
-              로그아웃
-            </button>
-            <span aria-hidden>·</span>
             <button type="button" onClick={() => setWithdrawOpen(true)} className="hover:text-[#0f1a2e]/70">
               회원 탈퇴
             </button>
