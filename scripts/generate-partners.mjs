@@ -247,8 +247,8 @@ function cancelSectionHtml(p) {
         <h2>취소·환불</h2>
         <ul>
           <li>맡기기 ${Number(c.freeHours)}시간 전까지: <strong>무료 취소</strong></li>
-          <li>그 뒤 맡기기 전까지: <strong>${Number(c.lateRefundPercent)}% 환불</strong></li>
-          <li>맡긴 뒤: 환불 불가</li>
+          <li>그 뒤 맡기기 1시간 전까지: <strong>${Number(c.lateRefundPercent)}% 환불</strong></li>
+          <li>맡기기 1시간 전부터: 취소 불가 · 환불 불가</li>
         </ul>
         <p class="note">자세한 기준은 <a href="/refund/">취소·환불 정책</a>을 봐 주세요.</p>
       </section>`;
@@ -324,7 +324,7 @@ function partnerFaqs(p, meta, reviewBundle) {
   const c = p.cancel || { freeHours: 24, lateRefundPercent: 50 };
   faqs.push({
     q: `${name} 예약을 취소하면 환불되나요?`,
-    a: `맡기기 ${Number(c.freeHours)}시간 전까지는 무료로 취소돼요. 그 뒤 맡기기 전까지는 ${Number(c.lateRefundPercent)}%를 돌려받고, 맡긴 뒤에는 환불되지 않아요.`,
+    a: `맡기기 ${Number(c.freeHours)}시간 전까지는 무료로 취소돼요. 그 뒤 맡기기 1시간 전까지는 ${Number(c.lateRefundPercent)}%를 돌려받고, 맡기기 1시간 전부터는 취소할 수 없어요.`,
   });
   if (reviewBundle && Number(reviewBundle.reviewCount) > 0) {
     faqs.push({
