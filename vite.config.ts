@@ -296,31 +296,6 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/partner-application/, '/submitPartnerApplication'),
       },
-      '/api/icn-shuttle': {
-        target: 'https://asia-northeast3-airpick-reservation.cloudfunctions.net',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/icn-shuttle/, '/getIcnShuttle'),
-      },
-      '/api/icn-flight-search': {
-        target: 'https://asia-northeast3-airpick-reservation.cloudfunctions.net',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/icn-flight-search/, '/getIcnFlightSearch'),
-      },
-      '/api/icn-flight': {
-        target: 'https://asia-northeast3-airpick-reservation.cloudfunctions.net',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/icn-flight/, '/getIcnFlight'),
-      },
-      '/api/icn-airport-live': {
-        target: 'https://asia-northeast3-airpick-reservation.cloudfunctions.net',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/icn-airport-live/, '/getIcnAirportLive'),
-      },
-      '/api/drive-eta': {
-        target: 'https://asia-northeast3-airpick-reservation.cloudfunctions.net',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/drive-eta/, '/getDriveEta'),
-      },
       '/api/kakao-oidc-userinfo': {
         target: 'https://kapi.kakao.com',
         changeOrigin: true,

@@ -7,7 +7,7 @@ import { cn } from '../utils/cn';
 import { parkingTypeLabel } from '../utils/parkingType';
 import { resolveParkingLocationDisplay } from '../utils/parkingLocation';
 import { hasAirpickTrackingAccess } from '../utils/reservationSource';
-import { todaySeoulYmd, ymdToInputValue } from '../lib/icnFlight';
+import { todaySeoulYmd, ymdToInputValue } from '../lib/seoulDate';
 
 /**
  * 마이페이지 맨 위 「지금 여행」 카드 (2026-12-02 시안).
