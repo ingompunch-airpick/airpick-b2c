@@ -412,41 +412,6 @@
         }
       },
       {
-        "source": "/api/icn-shuttle",
-        "function": {
-          "functionId": "getIcnShuttle",
-          "region": "asia-northeast3"
-        }
-      },
-      {
-        "source": "/api/icn-flight",
-        "function": {
-          "functionId": "getIcnFlight",
-          "region": "asia-northeast3"
-        }
-      },
-      {
-        "source": "/api/icn-flight-search",
-        "function": {
-          "functionId": "getIcnFlightSearch",
-          "region": "asia-northeast3"
-        }
-      },
-      {
-        "source": "/api/icn-airport-live",
-        "function": {
-          "functionId": "getIcnAirportLive",
-          "region": "asia-northeast3"
-        }
-      },
-      {
-        "source": "/api/drive-eta",
-        "function": {
-          "functionId": "getDriveEta",
-          "region": "asia-northeast3"
-        }
-      },
-      {
         "source": "/api/partner-application",
         "function": {
           "functionId": "submitPartnerApplication",

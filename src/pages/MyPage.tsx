@@ -44,7 +44,7 @@ import { submitCompanyReview } from '../lib/reviews';
 import { POINT_STEP_WON, subscribePointBalance } from '../lib/points';
 import type { Company, Reservation, ReservationLookupMode } from '../types';
 import { clearRecentReservation, getRecentReservation } from '../utils/recentReservation';
-import { todaySeoulYmd, ymdToInputValue } from '../lib/icnFlight';
+import { todaySeoulYmd, ymdToInputValue } from '../lib/seoulDate';
 
 type ReservationBucket = 'active' | 'done' | 'cancelled';
 
