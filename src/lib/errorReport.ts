@@ -15,6 +15,8 @@ const IGNORED = [
   /^Script error\.?$/i,
   /serviceWorker\.register/i,
   /registerSW\.js/i,
+  // 손님 폰 인터넷이 잠깐 끊겼을 때 방문 통계(GA4)가 내는 오류. 예약과 무관
+  /installations\/app-offline/i,
 ];
 
 export function setErrorReportContext(next: { companyId?: string; screen?: string }): void {
