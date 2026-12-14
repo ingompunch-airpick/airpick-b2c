@@ -42,7 +42,6 @@ import {
 } from '../lib/reservations';
 import { submitCompanyReview } from '../lib/reviews';
 import { subscribePointBalance } from '../lib/points';
-import { fetchMyGrade, gradeSubline, type MemberGrade } from '../lib/memberGrade';
 import type { Company, Reservation, ReservationLookupMode } from '../types';
 import { clearRecentReservation, getRecentReservation } from '../utils/recentReservation';
 import { todaySeoulYmd, ymdToInputValue } from '../lib/seoulDate';
@@ -187,29 +186,6 @@ export default function MyPage({
   const [reviewLinkHint, setReviewLinkHint] = useState('');
   const [member, setMember] = useState(() => readMember());
   const [pointBalance, setPointBalance] = useState(0);
-  const [grade, setGrade] = useState<MemberGrade | null>(null);
-  const [gradeFailed, setGradeFailed] = useState(false);
-
-  // 에어픽 등급 — 최근 1년 출고 완료된 회원 예약 일수 (서버가 계산)
-  useEffect(() => {
-    if (!member?.uid) {
-      setGrade(null);
-      return;
-    }
-    let cancelled = false;
-    setGradeFailed(false);
-    fetchMyGrade()
-      .then((g) => {
-        if (!cancelled) setGrade(g);
-      })
-      .catch((err) => {
-        console.warn('fetchMyGrade failed:', err);
-        if (!cancelled) setGradeFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [member?.uid]);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [withdrawAgree, setWithdrawAgree] = useState(false);
   const [withdrawBusy, setWithdrawBusy] = useState(false);
@@ -820,20 +796,8 @@ export default function MyPage({
                 로그아웃
               </button>
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <div className="rounded-2xl bg-white/[0.07] px-4 py-3">
-                <p className="text-[13px] font-medium text-white/60">에어픽 등급</p>
-                <p className="mt-0.5 text-[20px] font-extrabold text-[#c9a244]">
-                  {grade ? grade.gradeName : gradeFailed ? '-' : '확인 중'}
-                </p>
-                <p className="mt-0.5 text-[12px] font-medium leading-snug text-white/55">
-                  {grade
-                    ? gradeSubline(grade, todaySeoulYmd())
-                    : gradeFailed
-                      ? '잠시 후 다시 확인해 주세요'
-                      : '최근 1년 이용 일수로 정해요'}
-                </p>
-              </div>
+            {/* 포인트 칸은 적립 종료로 뺐다 (12/14). 등급 칸은 결제·등급 할인이 붙을 때 이 자리에 */}
+            <div className="mt-4">
               <button
                 type="button"
                 onClick={() => {
@@ -844,7 +808,7 @@ export default function MyPage({
                     block: 'start',
                   });
                 }}
-                className="rounded-2xl bg-white/[0.07] px-4 py-3 text-left"
+                className="w-full rounded-2xl bg-white/[0.07] px-4 py-3 text-left"
               >
                 <p className="text-[13px] font-medium text-white/60">진행 중 예약</p>
                 <p className="mt-0.5 text-[20px] font-extrabold tabular-nums">{activeCount}건</p>
