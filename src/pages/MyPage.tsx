@@ -347,8 +347,17 @@ export default function MyPage({
   const tripLinkHandledRef = useRef<string | null>(null);
   const [linkedReservationId, setLinkedReservationId] = useState<string | null>(null);
 
+  /** 회원으로 접수한 예약을 그 회원이 보고 있으면 로그인으로 취소·후기 (비회원 예약은 비밀번호) */
+  const ownsAsMember = (reservation: Reservation) =>
+    Boolean(
+      member?.uid &&
+        reservation.memberProvider &&
+        reservation.userId &&
+        reservation.userId === member.uid
+    );
+
   const handleCancel = async (reservation: Reservation, password: string) => {
-    const result = await cancelReservation(reservation.id, password);
+    const result = await cancelReservation(reservation.id, password, ownsAsMember(reservation));
     const markCancelled = (prev: Reservation[]) =>
       prev.map((r) =>
         r.id === reservation.id
@@ -367,7 +376,7 @@ export default function MyPage({
     body: string,
     photoDataUrls: string[]
   ) => {
-    const asMember = Boolean(member?.uid && reservation.userId && reservation.userId === member.uid);
+    const asMember = ownsAsMember(reservation);
     const earned = await submitCompanyReview(
       reservation.id,
       password,
@@ -971,9 +980,7 @@ export default function MyPage({
                     showVehicle={
                       !member || !(member.reservationIds ?? []).includes(reservation.id)
                     }
-                    memberReview={Boolean(
-                      member?.uid && reservation.userId && reservation.userId === member.uid
-                    )}
+                    memberOwned={ownsAsMember(reservation)}
                     onBookAirpick={onBookParking}
                     onCancel={(password) => handleCancel(reservation, password)}
                     lookupPassword={lookupPassword}
@@ -1019,6 +1026,9 @@ export default function MyPage({
               <p className="text-[15px] font-semibold text-[#0f1a2e]">일치하는 예약이 없습니다</p>
               <p className="mt-1 text-[14px] font-medium text-[#0f1a2e]/55">
                 입력한 차량번호·연락처·예약번호와 예약 비밀번호 4자리를 확인해 주세요
+              </p>
+              <p className="mt-1 text-[14px] font-medium text-[#0f1a2e]/55">
+                카카오 회원으로 예약하셨다면 로그인하면 바로 보여요
               </p>
               <button
                 type="button"

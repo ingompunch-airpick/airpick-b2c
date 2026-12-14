@@ -8,8 +8,8 @@ import { formatPhoneDisplay } from '../utils/contact';
 export const SHORT_ANSWERS = {
   whatIs: AIRPICK_DEFINITION,
   privateLot: `아직은 아닙니다. ${AIRPICK_AVAILABILITY_NOTE}`,
-  lookup: '예약 탭에서 차량번호(또는 연락처)와 비밀번호 4자리로 조회합니다.',
-  lookupFail: '차량번호·연락처와 비밀번호 4자리가 같은지 확인한 뒤 다시 시도해 주세요.',
+  lookup: '카카오 회원 예약은 예약 탭에서 로그인하면 바로 보입니다. 비회원 예약은 차량번호(또는 연락처)와 비밀번호 4자리로 조회합니다.',
+  lookupFail: '차량번호·연락처와 비밀번호 4자리가 같은지 확인한 뒤 다시 시도해 주세요. 카카오 회원으로 예약했다면 로그인해 주세요.',
   bookHow: '홈에서 터미널, 실내·야외, 날짜를 고른 뒤 업체를 비교하고 접수합니다.',
   pickup: '픽업지는 업체와 터미널마다 다릅니다. 접수 후 내 예약과 접수증에서 확인합니다.',
   cancel: '입고 24시간 전이면 예약 탭에서 무료 취소할 수 있습니다. 그 이후·입고 후는 업체에 문의하세요.',
@@ -55,7 +55,7 @@ export const PAYMENT_STATUS_COPY =
  */
 export const COPY_SYNC_NOTES = [
   `입점 예약 결제: ${PAYMENT_STATUS_COPY}`,
-  '예약 조회: 예약 탭 + 차량번호/연락처 + 비밀번호 4자리',
+  '예약 조회: 회원은 예약 탭에서 카카오 로그인, 비회원은 차량번호/연락처 + 비밀번호 4자리',
   '현장·차량: 업체 문의 / 앱·조회: FAQ·에어픽 고객센터',
   '확정 알림톡(reserve): 「본인이 한 예약이 아니면 취소해 주세요」 안내 포함 — B2B·NCP 템플릿 동기화',
 ] as const;

@@ -74,6 +74,7 @@ function normalizeReservation(id: string, data: Record<string, unknown>): Reserv
     id,
     bookingNo: bookingNoRaw && BOOKING_NO_RE.test(bookingNoRaw) ? bookingNoRaw : undefined,
     userId: data.userId ? String(data.userId) : undefined,
+    memberProvider: data.memberProvider ? String(data.memberProvider) : undefined,
     companyId: String(data.companyId || ''),
     companyName: String(data.companyName || ''),
     userName: String(data.userName || ''),
@@ -259,7 +260,7 @@ export async function fetchReservationById(id: string): Promise<Reservation | nu
 
 /**
  * 출고 알림톡 후기 링크용 — 가린 정보(이름·차량번호 일부)만 받아 후기 카드를 띄운다.
- * 후기 저장은 비밀번호(또는 카카오 본인)로 서버에서 확인한다.
+ * 후기 저장은 비회원은 비밀번호, 회원 예약은 로그인으로 서버에서 확인한다.
  */
 export async function fetchReviewTarget(id: string): Promise<Reservation | null> {
   const res = await fetch(`/api/reservation-review?id=${encodeURIComponent(id)}`);
@@ -347,23 +348,29 @@ export async function lookupReservations(
 }
 
 /**
- * 고객 셀프 취소 — 서버(Cloud Function)에서 비밀번호를 검증한 뒤
- * status: cancelled 로 변경한다.
+ * 고객 셀프 취소 — 서버(Cloud Function)에서 본인 확인 뒤 status: cancelled 로 변경한다.
+ * 회원 예약은 로그인(asMember), 비회원 예약은 비밀번호 4자리.
+ * 결제한 예약이면 환불 금액(원)을 돌려준다.
  */
-/** 결제한 예약이면 환불 금액(원)을 돌려준다 */
 export async function cancelReservation(
   id: string,
-  password: string
+  password: string,
+  asMember = false
 ): Promise<{ refundWon: number; refundRatio?: number }> {
   const pw = password.trim();
-  if (!/^\d{4}$/.test(pw)) {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (asMember) {
+    const user = auth.currentUser;
+    if (!user || user.isAnonymous) throw new Error('로그인한 뒤 다시 취소해 주세요.');
+    headers.Authorization = `Bearer ${await user.getIdToken()}`;
+  } else if (!/^\d{4}$/.test(pw)) {
     throw new Error('예약 비밀번호 4자리를 확인해 주세요.');
   }
 
   const res = await fetch(CANCEL_API_PATH, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ id, password: pw }),
+    headers,
+    body: JSON.stringify(asMember ? { id } : { id, password: pw }),
   });
   if (res.ok) {
     try {
@@ -488,7 +495,9 @@ export async function submitReservation(
   if (arrivalAirline) payload.arrivalAirline = arrivalAirline;
   if (destination) payload.destination = destination;
   if (customerNotes) payload.customerNotes = customerNotes;
-  payload.reservationPassword = form.reservationPassword.trim();
+  // 비회원만 비밀번호가 있다. 회원 예약은 칸 자체를 넣지 않는다(빈칸이면 새벽 정리 작업이 헛돈다)
+  const reservationPassword = form.reservationPassword.trim();
+  if (reservationPassword) payload.reservationPassword = reservationPassword;
 
   /** 대면 입고 요청 — B2B 기사 앱에서 대면 인계 여부·발렛비 표시 */
   if (faceToFace) {

@@ -70,6 +70,9 @@ export default function ReservationLookupForm({
       >
         {loading ? '조회 중…' : '예약 조회하기'}
       </button>
+      <p className="mt-2 text-center text-[13px] font-medium text-muted">
+        카카오 회원으로 예약하셨다면 로그인만 하면 돼요. 비밀번호는 비회원 예약용이에요.
+      </p>
     </div>
   );
 }

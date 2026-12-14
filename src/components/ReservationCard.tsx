@@ -293,7 +293,7 @@ export default function ReservationCard({
   autoOpenReview = false,
   onAutoOpenReviewHandled,
   showVehicle = true,
-  memberReview = false,
+  memberOwned = false,
 }: {
   reservation: Reservation;
   company?: Company;
@@ -311,8 +311,8 @@ export default function ReservationCard({
   onAutoOpenReviewHandled?: () => void;
   /** 로그인 화면은 차량을 회원 정보에만 둔다 */
   showVehicle?: boolean;
-  /** 이 예약을 예약한 카카오 계정으로 보고 있을 때 */
-  memberReview?: boolean;
+  /** 회원으로 접수한 예약을 그 회원이 로그인해서 보고 있을 때 — 취소·후기에 비밀번호를 묻지 않는다 */
+  memberOwned?: boolean;
 }) {
   const statusLabel = getStatusLabel(reservation.status);
   const checkInStaffLine = formatCheckInStaffLine(reservation.checkedInBy);
@@ -350,11 +350,11 @@ export default function ReservationCard({
   }, [autoOpenReview, canWriteReview, onAutoOpenReviewHandled]);
 
   const handleCancel = async () => {
-    if (!onCancel || !/^\d{4}$/.test(cancelPw)) return;
+    if (!onCancel || (!memberOwned && !/^\d{4}$/.test(cancelPw))) return;
     setCancelLoading(true);
     setCancelError('');
     try {
-      await onCancel(cancelPw);
+      await onCancel(memberOwned ? '' : cancelPw);
       setCancelOpen(false);
       setCancelPw('');
     } catch (err) {
@@ -510,7 +510,7 @@ export default function ReservationCard({
           <ReviewWriteModal
             companyName={displayCompanyName(reservation.companyName)}
             initialPassword={lookupPassword}
-            requirePassword={!memberReview}
+            requirePassword={!memberOwned}
             onClose={() => setReviewOpen(false)}
             onSubmit={async (password, rating, body, photoDataUrls) => {
               await onSubmitReview(password, rating, body, photoDataUrls);
@@ -824,21 +824,25 @@ export default function ReservationCard({
                   로 먼저 알려 주세요.
                 </p>
                 <p className="mt-1.5 text-[13px] font-medium leading-relaxed text-muted">
-                  취소 후에는 되돌릴 수 없습니다. 예약 비밀번호 4자리를 입력해 주세요.
+                  {memberOwned
+                    ? '취소 후에는 되돌릴 수 없습니다.'
+                    : '취소 후에는 되돌릴 수 없습니다. 예약 비밀번호 4자리를 입력해 주세요.'}
                 </p>
-                <label className="mt-3 block">
-                  <span className="mb-1.5 block text-[13px] font-bold text-ink">예약 비밀번호</span>
-                  <input
-                    type="password"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    maxLength={4}
-                    value={cancelPw}
-                    onChange={(e) => setCancelPw(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                    placeholder="비밀번호 4자리"
-                    className="w-full rounded-xl border border-rose-200 bg-white px-3 py-2.5 text-sm font-semibold tracking-widest text-ink outline-none focus:border-rose-400"
-                  />
-                </label>
+                {!memberOwned ? (
+                  <label className="mt-3 block">
+                    <span className="mb-1.5 block text-[13px] font-bold text-ink">예약 비밀번호</span>
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      maxLength={4}
+                      value={cancelPw}
+                      onChange={(e) => setCancelPw(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                      placeholder="비밀번호 4자리"
+                      className="w-full rounded-xl border border-rose-200 bg-white px-3 py-2.5 text-sm font-semibold tracking-widest text-ink outline-none focus:border-rose-400"
+                    />
+                  </label>
+                ) : null}
                 {cancelError && (
                   <p className="mt-2 text-[13px] font-semibold text-rose-600">{cancelError}</p>
                 )}
@@ -856,7 +860,7 @@ export default function ReservationCard({
                   </button>
                   <button
                     type="button"
-                    disabled={cancelLoading || !/^\d{4}$/.test(cancelPw)}
+                    disabled={cancelLoading || (!memberOwned && !/^\d{4}$/.test(cancelPw))}
                     onClick={handleCancel}
                     className="flex-1 rounded-xl bg-rose-500 py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-rose-600 disabled:opacity-60"
                   >
@@ -888,7 +892,7 @@ export default function ReservationCard({
         <ReviewWriteModal
           companyName={displayCompanyName(reservation.companyName)}
           initialPassword={lookupPassword}
-          requirePassword={!memberReview}
+          requirePassword={!memberOwned}
           onClose={() => setReviewOpen(false)}
           onSubmit={async (password, rating, body, photoDataUrls) => {
             await onSubmitReview(password, rating, body, photoDataUrls);
