@@ -782,9 +782,8 @@ export default function BookingModal({
       const typed = document.querySelector<HTMLInputElement>('input[name="guest_password"]')?.value ?? '';
       password = typed.replace(/\D/g, '').slice(0, 4);
     }
-    if (asMember && !/^\d{4}$/.test(password)) {
-      password = String(Math.floor(1000 + Math.random() * 9000));
-    }
+    // 회원 예약은 비밀번호가 없다 — 로그인으로 보고 취소한다
+    if (asMember) password = '';
     if (!asMember && !/^\d{4}$/.test(password)) {
       setError('비회원 접수는 비밀번호 4자리가 필요합니다.');
       return;
@@ -1160,8 +1159,8 @@ export default function BookingModal({
             <p className="mt-1.5 text-[14px] font-medium leading-relaxed text-muted">
               {completedAsMember ? (
                 <>
-                  <span className="font-bold text-ink">예약 탭</span>에서 카카오 로그인 후 내 예약을
-                  확인하거나, 차량번호·비밀번호 4자리로 비회원 조회할 수 있어요.
+                  <span className="font-bold text-ink">예약 탭</span>에서 카카오 로그인만 하면 내 예약을
+                  확인하고 취소할 수 있어요. 비밀번호는 필요 없어요.
                 </>
               ) : (
                 <>
@@ -1174,9 +1173,11 @@ export default function BookingModal({
                 </>
               )}
             </p>
-            <p className="mt-1.5 text-[14px] font-medium leading-relaxed text-muted">
-              예약번호로도 조회할 수 있어요.
-            </p>
+            {!completedAsMember ? (
+              <p className="mt-1.5 text-[14px] font-medium leading-relaxed text-muted">
+                예약번호로도 조회할 수 있어요.
+              </p>
+            ) : null}
           </div>
 
           {!heardFromSaved ? (

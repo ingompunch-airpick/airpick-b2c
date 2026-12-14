@@ -181,7 +181,7 @@ export async function submitCompanyReview(
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (asMember) {
     const user = auth.currentUser;
-    if (!user || user.isAnonymous) throw new Error('카카오 로그인 후 후기를 남겨 주세요.');
+    if (!user || user.isAnonymous) throw new Error('로그인한 뒤 후기를 남겨 주세요.');
     headers.Authorization = `Bearer ${await user.getIdToken()}`;
   } else if (!/^\d{4}$/.test(pw)) {
     throw new Error('예약 비밀번호 4자리를 확인해 주세요.');

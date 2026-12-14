@@ -194,6 +194,8 @@ export interface Reservation {
   bookingNo?: string;
   /** 예약한 로그인 계정. 비회원은 guest */
   userId?: string;
+  /** 회원으로 접수한 예약 표시 — 있으면 로그인으로만 보고 취소한다(비밀번호 없음) */
+  memberProvider?: string;
   companyId: string;
   companyName: string;
   userName: string;
