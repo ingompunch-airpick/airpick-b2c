@@ -762,8 +762,20 @@ export default function BookingModal({
       const typed = document.querySelector<HTMLInputElement>('input[name="guest_password"]')?.value ?? '';
       password = typed.replace(/\D/g, '').slice(0, 4);
     }
-    // 회원 예약은 비밀번호가 없다 — 로그인으로 보고 취소한다
-    if (asMember) password = '';
+    // 회원 예약은 비밀번호가 없다 — 로그인으로 보고 취소한다.
+    // 이 브라우저에 회원 정보만 남고 카카오 로그인이 풀린 경우엔 비밀번호도 로그인도 없는 예약이 생기므로 막는다
+    if (asMember) {
+      const { auth } = await import('../firebase');
+      await auth.authStateReady();
+      const user = auth.currentUser;
+      const memberUid = readMember()?.uid;
+      if (!user || user.isAnonymous || !memberUid || user.uid !== memberUid) {
+        setMemberPreview(false);
+        setError('카카오 로그인이 풀렸어요. 카카오로 다시 시작하거나 비회원으로 접수해 주세요.');
+        return;
+      }
+      password = '';
+    }
     if (!asMember && !/^\d{4}$/.test(password)) {
       setError('비회원 접수는 비밀번호 4자리가 필요합니다.');
       return;

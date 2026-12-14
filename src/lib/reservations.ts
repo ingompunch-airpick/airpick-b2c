@@ -440,6 +440,12 @@ export async function submitReservation(
     search.departureTime
   );
 
+  // 회원 예약(회원 로그인)이 아니면 비밀번호가 꼭 있어야 한다 — 둘 다 없으면 아무도 조회·취소할 수 없다
+  const signedInMember = Boolean(auth.currentUser && !auth.currentUser.isAnonymous);
+  if (!signedInMember && !/^\d{4}$/.test(form.reservationPassword.trim())) {
+    throw new Error('비회원 접수는 비밀번호 4자리가 필요합니다.');
+  }
+
   const id = createReservationId();
   const bookingNo = await allocateBookingNo();
   const now = new Date().toISOString();
