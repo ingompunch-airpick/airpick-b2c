@@ -39,8 +39,6 @@ export function isSavedBookerName(name: string | undefined | null): boolean {
 export function usableKakaoNickname(name: string | undefined | null): string {
   const stored = (name ?? '').trim();
   if (!stored || stored === MEMBER_PLACEHOLDER_NAME) return '';
-  // 글자·숫자가 하나도 없는 닉네임(".", "~" 등)은 이름으로 쓰지 않는다
-  if (!/[\p{L}\p{N}]/u.test(stored)) return '';
   return stored;
 }
 
