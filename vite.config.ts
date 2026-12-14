@@ -349,16 +349,6 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/reservation-review/, '/submitReview'),
       },
-      '/api/admin/reviews': {
-        target: 'https://asia-northeast3-airpick-reservation.cloudfunctions.net',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/admin\/reviews/, '/listAdminReviews'),
-      },
-      '/api/admin/review-moderate': {
-        target: 'https://asia-northeast3-airpick-reservation.cloudfunctions.net',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/admin\/review-moderate/, '/moderateReview'),
-      },
     },
   },
 });
