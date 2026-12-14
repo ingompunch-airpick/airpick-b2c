@@ -480,7 +480,6 @@ export default function ReservationCard({
           <p className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-amber-50 py-2.5 text-[13px] font-bold text-amber-700 ring-1 ring-amber-100">
             <Star size={14} className="fill-amber-400 text-amber-400" strokeWidth={2} />
             후기 작성 완료
-            {reservation.reviewPointsWon ? ` · ${reservation.reviewPointsWon.toLocaleString()}P 적립` : ''}
           </p>
         ) : null}
 
@@ -741,7 +740,6 @@ export default function ReservationCard({
         <p className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-amber-50 py-2.5 text-[13px] font-bold text-amber-700 ring-1 ring-amber-100">
           <Star size={14} className="fill-amber-400 text-amber-400" strokeWidth={2} />
           후기 작성 완료
-          {reservation.reviewPointsWon ? ` · ${reservation.reviewPointsWon.toLocaleString()}P 적립` : ''}
         </p>
       )}
 

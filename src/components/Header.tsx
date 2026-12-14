@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Menu, User } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import { readMember, subscribeMember } from '../lib/memberSession';
-import { subscribePointBalance } from '../lib/points';
 import { cn } from '../utils/cn';
 import type { AppTab } from '../types';
 import { APP_NAV_TABS } from './BottomNav';
@@ -27,26 +26,16 @@ export default function Header({
 }) {
   const headerRef = useRef<HTMLElement>(null);
   const [photoUrl, setPhotoUrl] = useState(() => readMember()?.photoUrl);
-  const [memberUid, setMemberUid] = useState(() => readMember()?.uid ?? '');
   const [photoOk, setPhotoOk] = useState(true);
-  const [pointBalance, setPointBalance] = useState(0);
   useEffect(
     () =>
       subscribeMember(() => {
         const member = readMember();
         setPhotoUrl(member?.photoUrl);
-        setMemberUid(member?.uid ?? '');
         setPhotoOk(true);
       }),
     []
   );
-  useEffect(() => {
-    if (!loggedIn || !memberUid) {
-      setPointBalance(0);
-      return;
-    }
-    return subscribePointBalance(memberUid, setPointBalance);
-  }, [loggedIn, memberUid]);
   useLayoutEffect(() => {
     const el = headerRef.current;
     if (!el) return;
@@ -98,7 +87,7 @@ export default function Header({
             onClick={onOpenAccount}
             className="relative flex items-center gap-1.5 rounded-full p-2 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
             aria-label={
-              loggedIn ? `내 예약, ${pointBalance.toLocaleString()}포인트` : '로그인'
+              loggedIn ? '내 예약' : '로그인'
             }
           >
             {loggedIn && photoUrl && photoOk ? (
@@ -115,12 +104,6 @@ export default function Header({
             <span className="hidden pr-0.5 text-[14px] font-semibold text-white md:inline">
               {loggedIn ? '내 예약' : '로그인 · 예약 조회'}
             </span>
-            {/* 포인트는 있을 때만 — 0포인트는 강조하지 않음 */}
-            {loggedIn && pointBalance > 0 ? (
-              <span className="rounded-full bg-[#c9a962] px-2 py-0.5 text-[12px] font-bold tabular-nums text-[#0a1628]">
-                {pointBalance.toLocaleString()}P
-              </span>
-            ) : null}
           </button>
           <button
             type="button"

@@ -41,7 +41,6 @@ import {
   subscribeReservation,
 } from '../lib/reservations';
 import { submitCompanyReview } from '../lib/reviews';
-import { subscribePointBalance } from '../lib/points';
 import type { Company, Reservation, ReservationLookupMode } from '../types';
 import { clearRecentReservation, getRecentReservation } from '../utils/recentReservation';
 import { todaySeoulYmd, ymdToInputValue } from '../lib/seoulDate';
@@ -185,7 +184,6 @@ export default function MyPage({
   const [autoOpenReviewId, setAutoOpenReviewId] = useState<string | null>(null);
   const [reviewLinkHint, setReviewLinkHint] = useState('');
   const [member, setMember] = useState(() => readMember());
-  const [pointBalance, setPointBalance] = useState(0);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [withdrawAgree, setWithdrawAgree] = useState(false);
   const [withdrawBusy, setWithdrawBusy] = useState(false);
@@ -285,13 +283,6 @@ export default function MyPage({
     }
   };
   useEffect(() => {
-    if (!member?.uid) {
-      setPointBalance(0);
-      return;
-    }
-    return subscribePointBalance(member.uid, setPointBalance);
-  }, [member?.uid]);
-  useEffect(() => {
     const current = readMember();
     if (!current?.uid || memberHasFrequentInfo(current)) return;
     let cancelled = false;
@@ -377,7 +368,7 @@ export default function MyPage({
     photoDataUrls: string[]
   ) => {
     const asMember = ownsAsMember(reservation);
-    const earned = await submitCompanyReview(
+    await submitCompanyReview(
       reservation.id,
       password,
       rating,
@@ -388,7 +379,7 @@ export default function MyPage({
     setReservations((prev) =>
       prev.map((r) =>
         r.id === reservation.id
-          ? { ...r, hasReview: true, ...(earned > 0 ? { reviewPointsWon: earned } : {}) }
+          ? { ...r, hasReview: true }
           : r
       )
     );
@@ -796,7 +787,7 @@ export default function MyPage({
                 로그아웃
               </button>
             </div>
-            {/* 포인트 칸은 적립 종료로 뺐다 (12/14). 등급 칸은 결제·등급 할인이 붙을 때 이 자리에 */}
+            {/* 등급 칸은 결제·등급 할인이 붙을 때 이 자리에 */}
             <div className="mt-4">
               <button
                 type="button"
@@ -1128,9 +1119,6 @@ export default function MyPage({
             </div>
             <ul className="space-y-1.5 text-[14px] font-medium leading-relaxed text-[#0f1a2e]">
               <li>· 탈퇴하면 회원 정보와 알림 설정이 지워지고 되돌릴 수 없어요.</li>
-              {pointBalance > 0 ? (
-                <li>· 남은 포인트 {pointBalance.toLocaleString()}P가 사라져요.</li>
-              ) : null}
               <li>· 진행 중인 예약이 있으면 예약이 끝난 뒤 탈퇴할 수 있어요.</li>
               <li>· 지난 예약·결제 기록은 개인정보처리방침에 적힌 기간 동안 보관돼요.</li>
             </ul>
