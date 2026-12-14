@@ -7,7 +7,6 @@ import ErrorBoundary from './components/ErrorBoundary.tsx';
 import { installGlobalErrorReporting, setErrorReportContext } from './lib/errorReport.ts';
 import { rememberPaymentReviewFlag } from './lib/paymentMode.ts';
 import { installChunkReload } from './lib/chunkReload.ts';
-import AdminReviewsPage from './pages/AdminReviewsPage.tsx';
 import DirectionsPage from './pages/DirectionsPage.tsx';
 import ReceiptPage from './pages/ReceiptPage.tsx';
 import { AffiliateProvider } from './context/AffiliateContext.tsx';
@@ -60,16 +59,13 @@ async function boot() {
 
   const pathname = window.location.pathname;
   const receiptId = parseReceiptIdFromPath(pathname);
-  const isAdminReviews = /^\/admin\/reviews\/?$/.test(pathname);
   const showDirections = isDirectionsPath(pathname);
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <BootDone />
       <ErrorBoundary>
-        {isAdminReviews ? (
-          <AdminReviewsPage />
-        ) : showDirections ? (
+        {showDirections ? (
           <DirectionsPage />
         ) : receiptId ? (
           <ReceiptPage reservationId={receiptId} />

@@ -74,11 +74,6 @@
         "type": 301
       },
       {
-        "source": "/admin/reviews/",
-        "destination": "/admin/reviews",
-        "type": 301
-      },
-      {
         "source": "/partner",
         "destination": "/join",
         "type": 301
@@ -398,20 +393,6 @@
         }
       },
       {
-        "source": "/api/admin/reviews",
-        "function": {
-          "functionId": "listAdminReviews",
-          "region": "asia-northeast3"
-        }
-      },
-      {
-        "source": "/api/admin/review-moderate",
-        "function": {
-          "functionId": "moderateReview",
-          "region": "asia-northeast3"
-        }
-      },
-      {
         "source": "/api/partner-application",
         "function": {
           "functionId": "submitPartnerApplication",
@@ -451,10 +432,6 @@
       },
       {
         "source": "/r/**",
-        "destination": "/index.html"
-      },
-      {
-        "source": "/admin/reviews",
         "destination": "/index.html"
       },
       {
