@@ -19,6 +19,10 @@ export type ItineraryResult = {
   outbound?: ItineraryFlight | null;
   inbound?: ItineraryFlight | null;
   warnings?: string[];
+  /** 첫 번째 탑승객 이름(적힌 그대로, 영문일 수 있음). 없으면 빈 값 */
+  passengerName?: string;
+  /** 손님 휴대폰(010 11자리 숫자). 없으면 빈 값 */
+  phone?: string;
 };
 
 const MAX_EDGE = 1800;

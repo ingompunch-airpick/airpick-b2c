@@ -530,7 +530,7 @@ export default function BookingModal({
   };
 
   /** 항공권·일정표 사진에서 읽은 항공편으로 일정·터미널·항공편 칸을 채운다 */
-  const applyItinerary = ({ outbound, inbound, offsetMinutes }: ItineraryApply) => {
+  const applyItinerary = ({ outbound, inbound, offsetMinutes, passengerName, phone }: ItineraryApply) => {
     const nameOf = (f: NonNullable<ItineraryApply['outbound']>) =>
       airlineNameForIata(f.airlineCode) || f.airlineName || f.airlineCode;
     const outName = outbound ? nameOf(outbound) : '';
@@ -539,6 +539,9 @@ export default function BookingModal({
       ...prev,
       ...(outbound ? { departureAirline: outName, departureFlight: outbound.flightNumber } : {}),
       ...(inbound ? { arrivalAirline: inName, arrivalFlight: inbound.flightNumber } : {}),
+      // 이름·휴대폰은 비어 있을 때만 채운다 (회원 정보나 손님이 넣은 값은 덮지 않음). 영문 이름 그대로 (12/14 대표 결정)
+      ...(passengerName && !prev.userName.trim() ? { userName: passengerName } : {}),
+      ...(phone && !prev.phone.trim() ? { phone: formatPhoneInput(phone) } : {}),
     }));
 
     const next: BookingSearch = { ...search };

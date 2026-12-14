@@ -15,6 +15,9 @@ export type ItineraryApply = {
   inbound: ItineraryFlight | null;
   /** 출발 몇 분 전에 맡기는지 */
   offsetMinutes: number;
+  /** 항공권에 있던 탑승객 이름·휴대폰 — 예약 칸이 비어 있을 때만 채운다 */
+  passengerName?: string;
+  phone?: string;
 };
 
 const HOUR_OPTIONS = [1, 2, 3, 4, 5, 6];
@@ -267,13 +270,27 @@ export default function ItineraryAutofill({ onApply }: { onApply: (v: ItineraryA
           </span>
         </p>
       ) : null}
+      {result?.passengerName || result?.phone ? (
+        <p className="mt-1 text-[14px] font-semibold text-ink">
+          {[result.passengerName ? `이름 · ${result.passengerName}` : '', result.phone ? `휴대폰 · ${result.phone.replace(/^(\d{3})(\d{4})(\d{4})$/, '$1-$2-$3')}` : '']
+            .filter(Boolean)
+            .join('  ')}
+          <span className="block text-[13px] font-medium text-muted">빈 칸일 때만 채워요. 다르면 아래에서 고쳐 주세요.</span>
+        </p>
+      ) : null}
 
       <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
         <button
           type="button"
           disabled={!canApply}
           onClick={() => {
-            onApply({ outbound: out, inbound: inb, offsetMinutes: offsetMinutes ?? 0 });
+            onApply({
+              outbound: out,
+              inbound: inb,
+              offsetMinutes: offsetMinutes ?? 0,
+              passengerName: result?.passengerName || '',
+              phone: result?.phone || '',
+            });
             setApplied(true);
           }}
           className="rounded-lg bg-[#0f1a2e] px-3 py-2.5 text-[15px] font-bold text-white disabled:opacity-50"
