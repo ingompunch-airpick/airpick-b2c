@@ -41,7 +41,8 @@ import {
   subscribeReservation,
 } from '../lib/reservations';
 import { submitCompanyReview } from '../lib/reviews';
-import { POINT_STEP_WON, subscribePointBalance } from '../lib/points';
+import { subscribePointBalance } from '../lib/points';
+import { fetchMyGrade, gradeSubline, type MemberGrade } from '../lib/memberGrade';
 import type { Company, Reservation, ReservationLookupMode } from '../types';
 import { clearRecentReservation, getRecentReservation } from '../utils/recentReservation';
 import { todaySeoulYmd, ymdToInputValue } from '../lib/seoulDate';
@@ -186,6 +187,29 @@ export default function MyPage({
   const [reviewLinkHint, setReviewLinkHint] = useState('');
   const [member, setMember] = useState(() => readMember());
   const [pointBalance, setPointBalance] = useState(0);
+  const [grade, setGrade] = useState<MemberGrade | null>(null);
+  const [gradeFailed, setGradeFailed] = useState(false);
+
+  // 에어픽 등급 — 최근 1년 출고 완료된 회원 예약 일수 (서버가 계산)
+  useEffect(() => {
+    if (!member?.uid) {
+      setGrade(null);
+      return;
+    }
+    let cancelled = false;
+    setGradeFailed(false);
+    fetchMyGrade()
+      .then((g) => {
+        if (!cancelled) setGrade(g);
+      })
+      .catch((err) => {
+        console.warn('fetchMyGrade failed:', err);
+        if (!cancelled) setGradeFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [member?.uid]);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [withdrawAgree, setWithdrawAgree] = useState(false);
   const [withdrawBusy, setWithdrawBusy] = useState(false);
@@ -678,7 +702,8 @@ export default function MyPage({
     return merged;
   })();
   const displayName = member ? usableKakaoNickname(member.nickname) : '';
-  const greetingName = isSavedBookerName(profileName) ? profileName.trim() : displayName;
+  // 위쪽 인사는 카카오 닉네임 먼저. 예약자 이름(회원 정보)은 예약에만 쓰고, 닉네임이 없을 때만 대신 보여 준다
+  const greetingName = displayName || (isSavedBookerName(profileName) ? profileName.trim() : '');
   const listedReservations = member
     ? memberTabRows
     : sortGuestReservations(visibleReservations);
@@ -797,14 +822,16 @@ export default function MyPage({
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2">
               <div className="rounded-2xl bg-white/[0.07] px-4 py-3">
-                <p className="text-[13px] font-medium text-white/60">포인트</p>
-                <p className="mt-0.5 text-[20px] font-extrabold tabular-nums text-[#c9a244]">
-                  {pointBalance.toLocaleString()}P
+                <p className="text-[13px] font-medium text-white/60">에어픽 등급</p>
+                <p className="mt-0.5 text-[20px] font-extrabold text-[#c9a244]">
+                  {grade ? grade.gradeName : gradeFailed ? '-' : '확인 중'}
                 </p>
                 <p className="mt-0.5 text-[12px] font-medium leading-snug text-white/55">
-                  {pointBalance >= POINT_STEP_WON
-                    ? '다음 예약에서 1,000P 단위로 사용'
-                    : '적립 종료 · 남은 포인트는 상품권으로 드려요'}
+                  {grade
+                    ? gradeSubline(grade, todaySeoulYmd())
+                    : gradeFailed
+                      ? '잠시 후 다시 확인해 주세요'
+                      : '최근 1년 이용 일수로 정해요'}
                 </p>
               </div>
               <button
