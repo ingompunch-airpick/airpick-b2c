@@ -1094,11 +1094,14 @@ export default function MyPage({
           {bookerError ? (
             <p className="mt-2 px-1 text-[14px] font-semibold text-rose-500">{bookerError}</p>
           ) : null}
-          <div className="mt-2 flex justify-end gap-2 px-1 text-[13px] font-medium text-[#0f1a2e]/40">
-            <button type="button" onClick={() => setWithdrawOpen(true)} className="hover:text-[#0f1a2e]/70">
-              회원 탈퇴
-            </button>
-          </div>
+          {/* 탈퇴는 정보 수정 화면 안에서만 보인다 (늘 보이면 탈퇴를 권하는 것처럼 보여서, 12/14) */}
+          {editingBooker ? (
+            <div className="mt-2 flex justify-end gap-2 px-1 text-[13px] font-medium text-[#0f1a2e]/40">
+              <button type="button" onClick={() => setWithdrawOpen(true)} className="hover:text-[#0f1a2e]/70">
+                회원 탈퇴
+              </button>
+            </div>
+          ) : null}
         </section>
       ) : null}
 
