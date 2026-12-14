@@ -41,7 +41,7 @@ import {
   subscribeReservation,
 } from '../lib/reservations';
 import { submitCompanyReview } from '../lib/reviews';
-import { POINT_STEP_WON, subscribePointBalance } from '../lib/points';
+import { subscribePointBalance } from '../lib/points';
 import type { Company, Reservation, ReservationLookupMode } from '../types';
 import { clearRecentReservation, getRecentReservation } from '../utils/recentReservation';
 import { todaySeoulYmd, ymdToInputValue } from '../lib/seoulDate';
@@ -678,7 +678,8 @@ export default function MyPage({
     return merged;
   })();
   const displayName = member ? usableKakaoNickname(member.nickname) : '';
-  const greetingName = isSavedBookerName(profileName) ? profileName.trim() : displayName;
+  // 위쪽 인사는 카카오 닉네임 먼저. 예약자 이름(회원 정보)은 예약에만 쓰고, 닉네임이 없을 때만 대신 보여 준다
+  const greetingName = displayName || (isSavedBookerName(profileName) ? profileName.trim() : '');
   const listedReservations = member
     ? memberTabRows
     : sortGuestReservations(visibleReservations);
@@ -795,18 +796,8 @@ export default function MyPage({
                 로그아웃
               </button>
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <div className="rounded-2xl bg-white/[0.07] px-4 py-3">
-                <p className="text-[13px] font-medium text-white/60">포인트</p>
-                <p className="mt-0.5 text-[20px] font-extrabold tabular-nums text-[#c9a244]">
-                  {pointBalance.toLocaleString()}P
-                </p>
-                <p className="mt-0.5 text-[12px] font-medium leading-snug text-white/55">
-                  {pointBalance >= POINT_STEP_WON
-                    ? '다음 예약에서 1,000P 단위로 사용'
-                    : '적립 종료 · 남은 포인트는 상품권으로 드려요'}
-                </p>
-              </div>
+            {/* 포인트 칸은 적립 종료로 뺐다 (12/14). 등급 칸은 결제·등급 할인이 붙을 때 이 자리에 */}
+            <div className="mt-4">
               <button
                 type="button"
                 onClick={() => {
@@ -817,7 +808,7 @@ export default function MyPage({
                     block: 'start',
                   });
                 }}
-                className="rounded-2xl bg-white/[0.07] px-4 py-3 text-left"
+                className="w-full rounded-2xl bg-white/[0.07] px-4 py-3 text-left"
               >
                 <p className="text-[13px] font-medium text-white/60">진행 중 예약</p>
                 <p className="mt-0.5 text-[20px] font-extrabold tabular-nums">{activeCount}건</p>
