@@ -29,7 +29,6 @@ import {
 } from '../utils/reservationPhotos';
 import { parseInsuranceFromFirestore } from '../utils/insurance';
 import { RESERVATION_CREATED_BY } from '../constants/reservationSource';
-import { POINT_STEP_WON } from './points';
 import { acquisitionFieldsForReservation } from '../utils/acquisition';
 import { isInternalDevice } from '../utils/internalDevice';
 import { createReceiptToken } from '../utils/receiptToken';
@@ -424,8 +423,6 @@ export async function submitReservation(
   },
   /** 행사·혜택 안내 선택 동의 */
   marketingOptIn?: boolean,
-  /** 포인트 적용 전 금액에서 뺄 포인트. 서버가 잔액을 확인한 뒤 totalPrice 에서 뺀다. */
-  pointSpendWon?: number,
   /** 손님이 고른 주차 상품. 비대면 추가요금이 있으면 같이 남긴다 */
   parkingProduct?: { id: string; dropFee: number },
   /** listPrice=표시 합계. signupCouponWon은 폐지된 첫 예약 할인(옛 예약만) */
@@ -442,6 +439,12 @@ export async function submitReservation(
     search.departureDate,
     search.departureTime
   );
+
+  // 회원 예약(회원 로그인)이 아니면 비밀번호가 꼭 있어야 한다 — 둘 다 없으면 아무도 조회·취소할 수 없다
+  const signedInMember = Boolean(auth.currentUser && !auth.currentUser.isAnonymous);
+  if (!signedInMember && !/^\d{4}$/.test(form.reservationPassword.trim())) {
+    throw new Error('비회원 접수는 비밀번호 4자리가 필요합니다.');
+  }
 
   const id = createReservationId();
   const bookingNo = await allocateBookingNo();
@@ -472,7 +475,6 @@ export async function submitReservation(
     ...(pricingMeta?.signupCouponWon && pricingMeta.signupCouponWon > 0
       ? { signupCouponWon: Math.round(pricingMeta.signupCouponWon) }
       : {}),
-    ...(pointSpendWon && pointSpendWon >= POINT_STEP_WON ? { pointSpendWon } : {}),
     status: 'pending',
     createdAt: now,
     createdBy: RESERVATION_CREATED_BY.AIRPICK_B2C,

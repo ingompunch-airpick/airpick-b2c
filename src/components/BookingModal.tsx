@@ -6,8 +6,6 @@ import {
   ChevronDown,
   ClipboardList,
   KeyRound,
-  Minus,
-  Plus,
   X,
 } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -74,7 +72,6 @@ import {
   handoffSearchForCompany,
   valetHandoffTitle,
 } from '../utils/parkingProducts';
-import { maxPointSpend, POINT_STEP_WON, subscribePointBalance } from '../lib/points';
 import { handoffPlaceLine, pickupPin } from '../data/pickupPins';
 import { handoffSpecificPlace } from '../data/itchaPickup';
 import {
@@ -264,8 +261,6 @@ export default function BookingModal({
   const [showInvalid, setShowInvalid] = useState(false);
   const asMemberRef = useRef(Boolean(readMember()));
   const [memberPreview, setMemberPreview] = useState(() => Boolean(readMember()));
-  const [pointBalance, setPointBalance] = useState(0);
-  const [pointSpend, setPointSpend] = useState(0);
   const [pendingProvider, setPendingProvider] = useState<SocialProviderId | null>(null);
   const [pendingUid, setPendingUid] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
@@ -308,7 +303,6 @@ export default function BookingModal({
   const [completedId, setCompletedId] = useState<string | null>(null);
   const [completedBookingNo, setCompletedBookingNo] = useState<string | null>(null);
   const [completedPayable, setCompletedPayable] = useState(0);
-  const pendingPointSpendRef = useRef(0);
   const [completedAsMember, setCompletedAsMember] = useState(false);
   const [marketingResultLine, setMarketingResultLine] = useState('');
   const submittingRef = useRef(false);
@@ -349,10 +343,8 @@ export default function BookingModal({
     return withAffiliateDiscount(base, affiliateDiscountWon);
   }, [company, search, isT2, valetFee, dropFee, affiliateDiscountWon]);
 
-  const payableBeforePoints = breakdown.total;
-  const pointSpendCap = memberPreview ? maxPointSpend(pointBalance, payableBeforePoints) : 0;
-  const pointSpendWon = Math.min(pointSpend, pointSpendCap);
-  const payableTotal = Math.max(0, payableBeforePoints - pointSpendWon);
+  // 포인트 사용은 12/14에 없앴다 (적립 종료, 남은 포인트는 커피 상품권으로)
+  const payableTotal = breakdown.total;
 
   const today = todayYmd();
 
@@ -410,16 +402,6 @@ export default function BookingModal({
 
   useEffect(() => {
     const uid = readMember()?.uid;
-    if (!memberPreview || !uid) {
-      setPointBalance(0);
-      setPointSpend(0);
-      return;
-    }
-    return subscribePointBalance(uid, setPointBalance);
-  }, [memberPreview]);
-
-  useEffect(() => {
-    const uid = readMember()?.uid;
     if (!uid || readMember()?.provider !== 'kakao') return;
     let cancelled = false;
     void readMarketingConsent(uid)
@@ -435,12 +417,10 @@ export default function BookingModal({
 
   useEffect(() => {
     if (!completedId) return;
-    const requested = pendingPointSpendRef.current;
     let latest = 0;
     const unsub = subscribeReservation(completedId, (reservation) => {
       if (!reservation) return;
       latest = reservation.totalPrice;
-      if (requested > 0 && reservation.pointSpendSettled !== true) return;
       setCompletedPayable(reservation.totalPrice);
     });
     const timer = window.setTimeout(() => {
@@ -782,8 +762,20 @@ export default function BookingModal({
       const typed = document.querySelector<HTMLInputElement>('input[name="guest_password"]')?.value ?? '';
       password = typed.replace(/\D/g, '').slice(0, 4);
     }
-    // 회원 예약은 비밀번호가 없다 — 로그인으로 보고 취소한다
-    if (asMember) password = '';
+    // 회원 예약은 비밀번호가 없다 — 로그인으로 보고 취소한다.
+    // 이 브라우저에 회원 정보만 남고 카카오 로그인이 풀린 경우엔 비밀번호도 로그인도 없는 예약이 생기므로 막는다
+    if (asMember) {
+      const { auth } = await import('../firebase');
+      await auth.authStateReady();
+      const user = auth.currentUser;
+      const memberUid = readMember()?.uid;
+      if (!user || user.isAnonymous || !memberUid || user.uid !== memberUid) {
+        setMemberPreview(false);
+        setError('카카오 로그인이 풀렸어요. 카카오로 다시 시작하거나 비회원으로 접수해 주세요.');
+        return;
+      }
+      password = '';
+    }
     if (!asMember && !/^\d{4}$/.test(password)) {
       setError('비회원 접수는 비밀번호 4자리가 필요합니다.');
       return;
@@ -791,7 +783,6 @@ export default function BookingModal({
     const bookingForm = { ...form, reservationPassword: password };
     const payload = bookingSearch();
     const payable = breakdown.total;
-    const spend = asMember ? Math.min(pointSpend, maxPointSpend(pointBalance, payable)) : 0;
 
     submittingRef.current = true;
     asMemberRef.current = asMember;
@@ -867,7 +858,6 @@ export default function BookingModal({
             }
           : undefined,
         marketingOptIn,
-        spend,
         parkingProduct ? { id: parkingProduct.id, dropFee } : undefined,
         {
           listPrice: breakdown.total,
@@ -879,7 +869,7 @@ export default function BookingModal({
       if (!accepted) {
         trackBookingStep('fail', { companyId: company.id });
         setSoldOut(true);
-        setSoldOutDetail('방금 자리가 찼거나 업체가 마감해서 접수되지 않았어요. 결제·포인트는 처리되지 않았어요.');
+        setSoldOutDetail('방금 자리가 찼거나 업체가 마감해서 접수되지 않았어요. 결제는 처리되지 않았어요.');
         setError('');
         return;
       }
@@ -887,7 +877,7 @@ export default function BookingModal({
       trackBookingStep('done', { companyId: company.id });
       trackPurchaseOnce({
         transactionId: id,
-        value: Math.max(0, payable - spend),
+        value: payable,
         vendor: company.id,
         vendorName: company.name,
         bookingPath: 'airpick_main',
@@ -942,8 +932,7 @@ export default function BookingModal({
         return;
       }
       clearBookingDraft();
-      pendingPointSpendRef.current = spend;
-      setCompletedPayable(Math.max(0, payable - spend));
+      setCompletedPayable(payable);
       setCompletedAsMember(asMember);
       setMarketingResultLine(resultLine);
       setForm((prev) => ({ ...prev, reservationPassword: password }));
@@ -1404,39 +1393,6 @@ export default function BookingModal({
             />
           </dl>
           <IntermediaryNotice providerName={displayCompanyName(company.name)} className="mt-3" />
-          {memberPreview && pointSpendCap >= POINT_STEP_WON ? (
-            <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-[#f4f5f7] px-4 py-3">
-              <div>
-                <p className="text-[14px] font-semibold text-[#0f1a2e]">포인트</p>
-                <p className="text-[14px] font-medium text-[#0f1a2e]/55">
-                  보유 {pointBalance.toLocaleString()}원 · 1,000원 단위
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  aria-label="포인트 줄이기"
-                  disabled={pointSpendWon <= 0}
-                  onClick={() => setPointSpend((prev) => Math.max(0, prev - POINT_STEP_WON))}
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#0f1a2e] disabled:opacity-30"
-                >
-                  <Minus size={16} />
-                </button>
-                <span className="min-w-[4.75rem] text-center text-[14px] font-bold tabular-nums text-[#0f1a2e]">
-                  {pointSpendWon > 0 ? `${pointSpendWon.toLocaleString()}원` : '사용 안 함'}
-                </span>
-                <button
-                  type="button"
-                  aria-label="포인트 늘리기"
-                  disabled={pointSpendWon >= pointSpendCap}
-                  onClick={() => setPointSpend((prev) => Math.min(pointSpendCap, prev + POINT_STEP_WON))}
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#0f1a2e] disabled:opacity-30"
-                >
-                  <Plus size={16} />
-                </button>
-              </div>
-            </div>
-          ) : null}
 
           {memberPreview ? (
             paymentStepOn ? (
@@ -1448,11 +1404,7 @@ export default function BookingModal({
               onClick={() => void placeReservation(true)}
               className="mt-5 w-full rounded-xl bg-brand py-3.5 text-[16px] font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-60"
             >
-              {loading
-                ? '접수 중…'
-                : pointSpendWon > 0
-                  ? `포인트 ${pointSpendWon.toLocaleString()}원 빼고 접수`
-                  : '이 금액으로 접수'}
+              {loading ? '접수 중…' : '이 금액으로 접수'}
             </button>
             )
           ) : (
