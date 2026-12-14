@@ -1800,9 +1800,9 @@ export default function BookingModal({
                         placeholder="KE701"
                         className={cn(FIELD_CLASS, invalidClass('departure_flight'))}
                       />
-                      {flightNumberHint(form.departureAirline, form.departureFlight) ? (
+                      {flightNumberHint(form.departureAirline, form.departureFlight, search.departureDate) ? (
                         <span className="mt-1 block text-[13px] font-semibold leading-snug text-amber-800">
-                          {flightNumberHint(form.departureAirline, form.departureFlight)}
+                          {flightNumberHint(form.departureAirline, form.departureFlight, search.departureDate)}
                         </span>
                       ) : null}
                     </label>
@@ -1834,9 +1834,9 @@ export default function BookingModal({
                         placeholder="KE702"
                         className={cn(FIELD_CLASS, invalidClass('return_flight'))}
                       />
-                      {flightNumberHint(form.arrivalAirline, form.arrivalFlight) ? (
+                      {flightNumberHint(form.arrivalAirline, form.arrivalFlight, search.arrivalDate) ? (
                         <span className="mt-1 block text-[13px] font-semibold leading-snug text-amber-800">
-                          {flightNumberHint(form.arrivalAirline, form.arrivalFlight)}
+                          {flightNumberHint(form.arrivalAirline, form.arrivalFlight, search.arrivalDate)}
                         </span>
                       ) : null}
                     </label>
