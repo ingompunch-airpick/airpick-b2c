@@ -581,7 +581,7 @@ export class BookingPriceChangedError extends Error {
   readonly totalPrice: number;
   constructor(totalPrice: number) {
     super(
-      `요금이 방금 바뀌었어요. 새 금액은 ${totalPrice.toLocaleString()}원이에요. 창을 닫고 다시 열어 확인해 주세요.`
+      `업체 요금이 방금 바뀌었어요(새 금액 ${totalPrice.toLocaleString()}원). 예약은 아직 안 됐어요. 화면을 새로고침한 뒤 다시 예약해 주세요.`
     );
     this.name = 'BookingPriceChangedError';
     this.totalPrice = totalPrice;
