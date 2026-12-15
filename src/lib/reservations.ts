@@ -622,6 +622,8 @@ const WINDOW_FIELDS = [
   'internalTest',
 ] as const;
 
+let lastWindowRequest: { key: string; id: string; at: number } | null = null;
+
 function newRequestId(): string {
   const bytes = new Uint8Array(12);
   crypto.getRandomValues(bytes);
@@ -653,9 +655,15 @@ async function submitThroughWindow(
   for (const key of WINDOW_FIELDS) {
     if (payload[key] !== undefined) reservation[key] = payload[key];
   }
+  // 같은 내용을 10분 안에 다시 누르면 같은 요청 번호 — 앞 요청이 저장됐는데 답만 못 받았어도 예약이 두 건 되지 않는다
+  const sameKey = JSON.stringify({ reservation, expectedTotal: extra.expectedTotal });
+  const now = Date.now();
+  if (!lastWindowRequest || lastWindowRequest.key !== sameKey || now - lastWindowRequest.at > 10 * 60 * 1000) {
+    lastWindowRequest = { key: sameKey, id: newRequestId(), at: now };
+  }
   const body = JSON.stringify({
     channel: RESERVATION_CREATED_BY.AIRPICK_B2C,
-    requestId: newRequestId(),
+    requestId: lastWindowRequest.id,
     expectedTotal: extra.expectedTotal,
     reservation,
   });
@@ -670,8 +678,12 @@ async function submitThroughWindow(
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body,
       });
-    } catch (err) {
-      if (attempt === 1) throw err;
+    } catch {
+      if (attempt === 1) {
+        throw new Error(
+          '인터넷 연결이 불안정해요. 예약이 이미 됐을 수 있으니 「예약 조회」에서 먼저 확인하고, 없으면 다시 눌러 주세요.'
+        );
+      }
       await new Promise((resolve) => setTimeout(resolve, 1200));
     }
   }
