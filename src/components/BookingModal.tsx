@@ -23,6 +23,8 @@ import {
   subscribeReservation,
   updateReservationHeardFrom,
   type BookingForm,
+  BookingSoldOutError,
+  BookingPriceChangedError,
 } from '../lib/reservations';
 import { trackAppointmentScheduled, trackPurchaseOnce } from '../lib/analytics';
 import { reportError } from '../lib/errorReport';
@@ -881,7 +883,7 @@ export default function BookingModal({
         return;
       }
 
-      const { id, bookingNo } = await submitReservation(
+      const { id, bookingNo, viaWindow } = await submitReservation(
         latestCompany.id,
         latestCompany.name,
         payload,
@@ -902,8 +904,9 @@ export default function BookingModal({
           ...(opts.payOnline ? { payOnline: true } : {}),
         }
       );
-      // 서버가 마감·대수 한도로 거절하면 문서를 지운다 — 「완료」 전에 확인
-      const accepted = await confirmReservationAccepted(id);
+      // 옛 길(직접 저장)이면 서버가 마감·대수 한도로 거절해 문서를 지울 수 있다 — 「완료」 전에 확인.
+      // 창구로 들어간 예약은 서버가 이미 보고 저장했다
+      const accepted = viaWindow ? true : await confirmReservationAccepted(id);
       if (!accepted) {
         trackBookingStep('fail', { companyId: company.id });
         setSoldOut(true);
@@ -978,8 +981,15 @@ export default function BookingModal({
       setCompletedId(id);
       onBooked?.(id);
     } catch (err) {
+      if (err instanceof BookingSoldOutError) {
+        trackBookingStep('fail', { companyId: company.id });
+        setSoldOut(true);
+        setSoldOutDetail(`${err.message} 결제는 처리되지 않았어요.`);
+        setError('');
+        return;
+      }
       console.error(err);
-      reportError('error', err, '예약 저장');
+      if (!(err instanceof BookingPriceChangedError)) reportError('error', err, '예약 저장');
       trackBookingStep('fail', { companyId: company.id });
       const raw = err instanceof Error ? err.message : '';
       setError(
