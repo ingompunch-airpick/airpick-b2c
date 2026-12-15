@@ -296,6 +296,7 @@ export default function HomePage({
     const indoor = Boolean(reservation.isIndoor);
     // 인계 방식은 지난 예약 그대로 (실내라고 대면으로 고정하지 않음)
     const face = Boolean(reservation.faceToFace);
+    setArrivalPickedSeparately(false);
     onSearchChange({
       ...search,
       terminal,
@@ -306,29 +307,23 @@ export default function HomePage({
     });
   };
 
+  /**
+   * 출국·귀국 터미널을 늘 두 줄로 보여 준다 (12/15) — 목록 금액에 터미널 할증이 미리 들어가게.
+   * 출국을 바꾸면 귀국도 따라가고, 손님이 귀국을 따로 바꾼 경우만 그대로 둔다.
+   */
+  const arrivalTerminal: Terminal = search.arrivalTerminal ?? search.terminal;
+  const [arrivalPickedSeparately, setArrivalPickedSeparately] = useState(
+    arrivalTerminal !== search.terminal
+  );
   const setTerminal = (terminal: Terminal) => {
     onSearchChange({
       ...search,
       terminal,
-      arrivalTerminal:
-        search.arrivalTerminal && search.arrivalTerminal !== search.terminal
-          ? search.arrivalTerminal
-          : terminal,
-    });
-  };
-
-  /** 귀국 터미널이 출국과 다른 손님 — 목록 금액에 터미널 할증이 미리 들어가게 (12/15) */
-  const arrivalTerminal: Terminal = search.arrivalTerminal ?? search.terminal;
-  const [differentArrival, setDifferentArrival] = useState(arrivalTerminal !== search.terminal);
-  const toggleDifferentArrival = () => {
-    const next = !differentArrival;
-    setDifferentArrival(next);
-    onSearchChange({
-      ...search,
-      arrivalTerminal: next ? (search.terminal === 'T1' ? 'T2' : 'T1') : search.terminal,
+      arrivalTerminal: arrivalPickedSeparately ? arrivalTerminal : terminal,
     });
   };
   const setArrivalTerminal = (terminal: Terminal) => {
+    setArrivalPickedSeparately(terminal !== search.terminal);
     onSearchChange({ ...search, arrivalTerminal: terminal });
   };
 
@@ -364,7 +359,7 @@ export default function HomePage({
             className="mt-4 scroll-mt-[calc(var(--app-header-h,60px)+0.75rem)] space-y-4 rounded-[28px] bg-white p-4 shadow-[0_12px_40px_rgba(15,26,46,0.08)] ring-1 ring-[#0f1a2e]/6 md:p-5"
           >
             <div>
-              <ChoiceLabel>{differentArrival ? '출국 터미널' : '터미널 선택'}</ChoiceLabel>
+              <ChoiceLabel>출국 터미널 (맡기는 곳)</ChoiceLabel>
               <div className="grid grid-cols-2 gap-2">
                 {(['T1', 'T2'] as const).map((terminal) => (
                   <SelectPill
@@ -376,31 +371,18 @@ export default function HomePage({
                   />
                 ))}
               </div>
-              {differentArrival ? (
-                <>
-                  <ChoiceLabel className="mt-3">귀국 터미널</ChoiceLabel>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(['T1', 'T2'] as const).map((terminal) => (
-                      <SelectPill
-                        key={terminal}
-                        selected={arrivalTerminal === terminal}
-                        label={terminal === 'T1' ? '제1터미널' : '제2터미널'}
-                        icon={Building2}
-                        onClick={() => setArrivalTerminal(terminal)}
-                      />
-                    ))}
-                  </div>
-                </>
-              ) : null}
-              <button
-                type="button"
-                onClick={toggleDifferentArrival}
-                className="mt-2 text-[13px] font-semibold text-muted underline underline-offset-2"
-              >
-                {differentArrival
-                  ? '출국·귀국 터미널이 같아요'
-                  : '출국·귀국 터미널이 달라요 (예: 제주항공 출국, 대한항공 귀국)'}
-              </button>
+              <ChoiceLabel className="mt-3">귀국 터미널 (찾는 곳)</ChoiceLabel>
+              <div className="grid grid-cols-2 gap-2">
+                {(['T1', 'T2'] as const).map((terminal) => (
+                  <SelectPill
+                    key={terminal}
+                    selected={arrivalTerminal === terminal}
+                    label={terminal === 'T1' ? '제1터미널' : '제2터미널'}
+                    icon={Building2}
+                    onClick={() => setArrivalTerminal(terminal)}
+                  />
+                ))}
+              </div>
             </div>
 
             <div>
