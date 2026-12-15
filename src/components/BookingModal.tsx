@@ -372,6 +372,41 @@ export default function BookingModal({
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
+  /** 항공사로 터미널을 바꿨을 때 손님에게 보여 줄 한 줄 (12/15) */
+  const [terminalNotice, setTerminalNotice] = useState('');
+
+  /**
+   * 항공사를 고르면 그 항공사 터미널로 맡기는·찾는 터미널을 맞춘다 (12/15).
+   * 출국·귀국 터미널이 다른 손님이 검색 때 고른 터미널 그대로 예약하는 일이 많아서.
+   * 터미널이 정해진 항공사만 바꾸고(직접 입력·모르는 항공사는 그대로), 금액은 바뀐 터미널로 다시 계산된다.
+   */
+  const pickAirline = (leg: 'departure' | 'arrival', airlineName: string) => {
+    setFormField(leg === 'departure' ? 'departureAirline' : 'arrivalAirline', airlineName);
+    const ymd = leg === 'departure' ? search.departureDate : search.arrivalDate;
+    const suggested = suggestedIcnTerminalForAirline(airlineName, ymd);
+    if (!suggested) return;
+    const currentArrival = differentArrivalTerminal
+      ? (search.arrivalTerminal ?? search.terminal)
+      : search.terminal;
+    const label = suggested === 'T2' ? '제2터미널' : '제1터미널';
+    if (leg === 'departure') {
+      if (search.terminal === suggested) return;
+      // 귀국 항공사를 이미 골랐으면 그 터미널, 아니면 찾는 터미널을 따로 고른 경우만 그대로 둔다
+      const arrivalFromAirline = form.arrivalAirline
+        ? suggestedIcnTerminalForAirline(form.arrivalAirline, search.arrivalDate)
+        : null;
+      const arrival = arrivalFromAirline ?? (differentArrivalTerminal ? currentArrival : suggested);
+      setSearch((prev) => ({ ...prev, terminal: suggested, arrivalTerminal: arrival }));
+      setDifferentArrivalTerminal(arrival !== suggested);
+      setTerminalNotice(`출국 항공사가 ${label}이라 맡기는 터미널을 ${label}로 바꿨어요. 금액도 다시 계산했어요.`);
+      return;
+    }
+    if (currentArrival === suggested) return;
+    setSearch((prev) => ({ ...prev, arrivalTerminal: suggested }));
+    setDifferentArrivalTerminal(suggested !== search.terminal);
+    setTerminalNotice(`귀국 항공사가 ${label}이라 찾는 터미널을 ${label}로 바꿨어요. 금액도 다시 계산했어요.`);
+  };
+
   const applyMember = (name: string, phone: string, uid?: string) => {
     if (!name.trim() || !isValidMobilePhone(phone)) return false;
     const existing = readMember();
@@ -1789,7 +1824,7 @@ export default function BookingModal({
                       value={form.departureAirline}
                       referenceDateYmd={search.departureDate}
                       currentTerminal={search.terminal}
-                      onChange={(departureAirline) => setFormField('departureAirline', departureAirline)}
+                      onChange={(departureAirline) => pickAirline('departure', departureAirline)}
                     />
                     <label className="block">
                       <span className="mb-1.5 block text-[14px] font-bold text-ink">가는 편명 *</span>
@@ -1823,7 +1858,7 @@ export default function BookingModal({
                       value={form.arrivalAirline}
                       referenceDateYmd={search.arrivalDate}
                       currentTerminal={search.arrivalTerminal ?? search.terminal}
-                      onChange={(arrivalAirline) => setFormField('arrivalAirline', arrivalAirline)}
+                      onChange={(arrivalAirline) => pickAirline('arrival', arrivalAirline)}
                     />
                     <label className="block">
                       <span className="mb-1.5 block text-[14px] font-bold text-ink">오는 편명 *</span>
@@ -1847,6 +1882,14 @@ export default function BookingModal({
                   <p className="mt-1.5 text-[13px] font-medium text-muted">
                     항공권 편명으로 맞춥니다. 예: KE701
                   </p>
+                  {terminalNotice ? (
+                    <p
+                      role="status"
+                      className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] font-semibold leading-snug text-amber-900"
+                    >
+                      {terminalNotice}
+                    </p>
+                  ) : null}
                 </div>
               </div>
             </section>
