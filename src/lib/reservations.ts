@@ -429,7 +429,7 @@ export async function submitReservation(
   pricingMeta?: { listPrice: number; signupCouponWon?: number; payOnline?: boolean },
   /** 「에어픽을 어떻게 알게 되셨나요?」(선택) */
   heardFrom?: string
-): Promise<{ id: string; bookingNo: string }> {
+): Promise<SubmittedReservation> {
   await ensureAnonymousAuth();
   const timeCheck = checkBookingTimes(search);
   if (!timeCheck.ok) throw new Error(timeCheck.message);
@@ -446,14 +446,11 @@ export async function submitReservation(
     throw new Error('비회원 접수는 비밀번호 4자리가 필요합니다.');
   }
 
-  const id = createReservationId();
-  const bookingNo = await allocateBookingNo();
   const now = new Date().toISOString();
 
   const payload: Record<string, unknown> = {
     userId: auth.currentUser?.uid || 'guest',
     ...(auth.currentUser && !auth.currentUser.isAnonymous ? { memberProvider: 'kakao' } : {}),
-    bookingNo,
     companyId,
     companyName,
     userName: form.userName.trim(),
@@ -533,13 +530,172 @@ export async function submitReservation(
   // 예약한 기기 — 본사 유입 화면 PC·모바일 나눠 보기
   payload.acquisitionDevice = deviceClass();
 
-  Object.assign(payload, acquisitionFieldsForReservation());
+  const acquisition = acquisitionFieldsForReservation();
+  Object.assign(payload, acquisition);
   // 대표·직원 기기에서 넣은 예약 — 본사 통계·정산에서 뺀다
   if (isInternalDevice()) payload.internalTest = true;
 
-  await setDoc(doc(db, 'reservations', id), payload);
+  // 예약 만들기 창구(서버)가 요금·마감·자리·예약번호·저장을 한 번에 한다.
+  // 창구가 꺼져 있거나(window_off) 아직 없으면 아래 옛 길(직접 저장)로 간다.
+  if (USE_BOOKING_WINDOW) {
+    const viaWindow = await submitThroughWindow(payload, acquisition, {
+      faceToFace: Boolean(faceToFace),
+      parkingProductId: parkingProduct?.id ?? '',
+      affiliateCode: affiliate?.code ?? '',
+      payOnline: pricingMeta?.payOnline === true,
+      expectedTotal: Math.round(Number(totalPrice) || 0),
+    });
+    if (viaWindow) return viaWindow;
+  }
 
-  return { id, bookingNo };
+  const id = createReservationId();
+  const bookingNo = await allocateBookingNo();
+  await setDoc(doc(db, 'reservations', id), { ...payload, bookingNo });
+
+  return { id, bookingNo, viaWindow: false };
+}
+
+/** 되돌리기 스위치(화면 쪽). 서버 쪽은 ops/bookingWindow.enabled */
+const USE_BOOKING_WINDOW = true;
+const CREATE_API_PATH = '/api/reservation-create';
+
+export type SubmittedReservation = {
+  id: string;
+  bookingNo: string;
+  /** true면 서버가 이미 마감·자리를 보고 저장했다 — 접수 확인을 기다릴 필요 없음 */
+  viaWindow: boolean;
+};
+
+/** 창구가 마감·자리 때문에 받지 않음 — 화면은 「마감」 안내를 띄운다 */
+export class BookingSoldOutError extends Error {
+  readonly code = 'sold_out' as const;
+  constructor(message: string) {
+    super(message);
+    this.name = 'BookingSoldOutError';
+  }
+}
+
+/** 화면에서 본 금액과 서버 금액이 다름 — 저장하지 않았다 */
+export class BookingPriceChangedError extends Error {
+  readonly code = 'price_changed' as const;
+  readonly totalPrice: number;
+  constructor(totalPrice: number) {
+    super(
+      `요금이 방금 바뀌었어요. 새 금액은 ${totalPrice.toLocaleString()}원이에요. 창을 닫고 다시 열어 확인해 주세요.`
+    );
+    this.name = 'BookingPriceChangedError';
+    this.totalPrice = totalPrice;
+  }
+}
+
+const SOLD_OUT_MESSAGES: Record<string, string> = {
+  closed: '이 날짜는 업체가 예약을 받지 않아요.',
+  parking_full: '방금 주차 자리가 다 찼어요.',
+  hour_full: '방금 그 시간대 접수가 다 찼어요.',
+  day_full: '방금 그날 접수가 다 찼어요.',
+};
+
+const WINDOW_FIELDS = [
+  'companyId',
+  'userName',
+  'carModel',
+  'carNumber',
+  'carNumberTail',
+  'phone',
+  'departureDate',
+  'departureTime',
+  'departureTerminal',
+  'arrivalDate',
+  'arrivalTime',
+  'arrivalTerminal',
+  'isIndoor',
+  'departureFlight',
+  'arrivalFlight',
+  'departureAirline',
+  'arrivalAirline',
+  'destination',
+  'customerNotes',
+  'reservationPassword',
+  'marketingOptIn',
+  'heardFrom',
+  'acquisitionDevice',
+  'internalTest',
+] as const;
+
+function newRequestId(): string {
+  const bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * 창구로 예약 보내기. 옛 길로 가야 하면(창구 꺼짐·아직 배포 전) null.
+ * 인터넷이 끊겨 답을 못 받으면 같은 요청 번호로 한 번 더 보낸다 — 서버가 예약을 하나만 만든다.
+ */
+async function submitThroughWindow(
+  payload: Record<string, unknown>,
+  acquisition: Record<string, string>,
+  extra: {
+    faceToFace: boolean;
+    parkingProductId: string;
+    affiliateCode: string;
+    payOnline: boolean;
+    expectedTotal: number;
+  }
+): Promise<SubmittedReservation | null> {
+  const reservation: Record<string, unknown> = {
+    acquisition,
+    faceToFace: extra.faceToFace,
+    parkingProductId: extra.parkingProductId,
+    affiliateCode: extra.affiliateCode,
+    payOnline: extra.payOnline,
+  };
+  for (const key of WINDOW_FIELDS) {
+    if (payload[key] !== undefined) reservation[key] = payload[key];
+  }
+  const body = JSON.stringify({
+    channel: RESERVATION_CREATED_BY.AIRPICK_B2C,
+    requestId: newRequestId(),
+    expectedTotal: extra.expectedTotal,
+    reservation,
+  });
+
+  let res: Response | null = null;
+  for (let attempt = 0; attempt < 2 && !res; attempt++) {
+    const token = await auth.currentUser?.getIdToken();
+    if (!token) throw new Error('접속이 잠깐 끊겼어요. 다시 눌러 주세요.');
+    try {
+      res = await fetch(CREATE_API_PATH, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body,
+      });
+    } catch (err) {
+      if (attempt === 1) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+    }
+  }
+  if (!res) return null;
+
+  let json: Record<string, unknown> = {};
+  try {
+    json = (await res.json()) as Record<string, unknown>;
+  } catch {
+    json = {};
+  }
+  if (res.ok && typeof json.id === 'string' && typeof json.bookingNo === 'string') {
+    return { id: json.id, bookingNo: json.bookingNo, viaWindow: true };
+  }
+  const error = String(json.error ?? '');
+  // 창구가 꺼져 있거나 아직 배포 전(주소 없음)이면 옛 길로
+  if (error === 'window_off' || (res.status === 404 && !error)) return null;
+  if (error in SOLD_OUT_MESSAGES) throw new BookingSoldOutError(SOLD_OUT_MESSAGES[error]);
+  if (error === 'price_changed') throw new BookingPriceChangedError(Number(json.totalPrice) || 0);
+  if (error === 'missing_password') throw new Error('비회원 접수는 비밀번호 4자리가 필요합니다.');
+  if (error === 'bad_order') throw new Error('찾는 시각이 맡기는 시각보다 뒤여야 해요.');
+  if (error === 'bad_phone') throw new Error('연락처를 다시 확인해 주세요.');
+  if (error === 'login_required') throw new Error('접속이 잠깐 끊겼어요. 다시 눌러 주세요.');
+  throw new Error('예약 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.');
 }
 
 /**

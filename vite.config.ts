@@ -339,6 +339,11 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/reservation-lookup/, '/lookupReservation'),
       },
+      '/api/reservation-create': {
+        target: 'https://asia-northeast3-airpick-reservation.cloudfunctions.net',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/reservation-create/, '/createReservation'),
+      },
       '/api/reservation-cancel': {
         target: 'https://asia-northeast3-airpick-reservation.cloudfunctions.net',
         changeOrigin: true,
