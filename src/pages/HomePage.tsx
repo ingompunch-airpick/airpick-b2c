@@ -317,6 +317,21 @@ export default function HomePage({
     });
   };
 
+  /** 귀국 터미널이 출국과 다른 손님 — 목록 금액에 터미널 할증이 미리 들어가게 (12/15) */
+  const arrivalTerminal: Terminal = search.arrivalTerminal ?? search.terminal;
+  const [differentArrival, setDifferentArrival] = useState(arrivalTerminal !== search.terminal);
+  const toggleDifferentArrival = () => {
+    const next = !differentArrival;
+    setDifferentArrival(next);
+    onSearchChange({
+      ...search,
+      arrivalTerminal: next ? (search.terminal === 'T1' ? 'T2' : 'T1') : search.terminal,
+    });
+  };
+  const setArrivalTerminal = (terminal: Terminal) => {
+    onSearchChange({ ...search, arrivalTerminal: terminal });
+  };
+
   const setLot = (indoor: boolean) => {
     if (indoor) {
       // 대면·비대면은 업체를 고를 때 그 업체 상품대로 정한다
@@ -349,7 +364,7 @@ export default function HomePage({
             className="mt-4 scroll-mt-[calc(var(--app-header-h,60px)+0.75rem)] space-y-4 rounded-[28px] bg-white p-4 shadow-[0_12px_40px_rgba(15,26,46,0.08)] ring-1 ring-[#0f1a2e]/6 md:p-5"
           >
             <div>
-              <ChoiceLabel>터미널 선택</ChoiceLabel>
+              <ChoiceLabel>{differentArrival ? '출국 터미널' : '터미널 선택'}</ChoiceLabel>
               <div className="grid grid-cols-2 gap-2">
                 {(['T1', 'T2'] as const).map((terminal) => (
                   <SelectPill
@@ -361,6 +376,31 @@ export default function HomePage({
                   />
                 ))}
               </div>
+              {differentArrival ? (
+                <>
+                  <ChoiceLabel className="mt-3">귀국 터미널</ChoiceLabel>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(['T1', 'T2'] as const).map((terminal) => (
+                      <SelectPill
+                        key={terminal}
+                        selected={arrivalTerminal === terminal}
+                        label={terminal === 'T1' ? '제1터미널' : '제2터미널'}
+                        icon={Building2}
+                        onClick={() => setArrivalTerminal(terminal)}
+                      />
+                    ))}
+                  </div>
+                </>
+              ) : null}
+              <button
+                type="button"
+                onClick={toggleDifferentArrival}
+                className="mt-2 text-[13px] font-semibold text-muted underline underline-offset-2"
+              >
+                {differentArrival
+                  ? '출국·귀국 터미널이 같아요'
+                  : '출국·귀국 터미널이 달라요 (예: 제주항공 출국, 대한항공 귀국)'}
+              </button>
             </div>
 
             <div>
