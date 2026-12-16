@@ -21,7 +21,7 @@
 
 - 클로드 초안 **선결제 비율 환불표**(3일 전 전액 / 1일 전 50% / 노쇼 불가) 게시
 - 통신판매업 번호·보험한도·고정 일일요금 **창작**
-- PortOne/이니시스 SDK·결제 UI·정산 Functions (별도 plan)
+- PortOne/토스페이먼츠 결제 UI·정산 Functions (별도 plan)
 - 홈 풀 SSR·Next
 - B2B Functions·rules 배포
 - 예약 모달 UX 대개편 (약관 링크만 `/terms` 등으로 연결 가능)

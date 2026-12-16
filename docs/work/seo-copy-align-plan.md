@@ -9,7 +9,6 @@
 
 ## 하지 않음
 
-- 후기 보너스 포인트 / 쿠폰+포인트 동시 사용 (B2B·제품 미정)
 - `reviews_count` 집계 변경
 - Functions·rules 배포, TripHomeHub를 홈에 다시 붙이기
 - `/parking` 301 제거 또는 별도 비교 SPA 부활
