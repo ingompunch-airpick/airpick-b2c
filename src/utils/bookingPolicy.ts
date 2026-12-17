@@ -211,8 +211,3 @@ export function bookingPolicyNote(check: Exclude<BookingPolicyCheck, { allowed: 
       return check.note;
   }
 }
-
-/** 비교 목록 · 검색 일정 기준 예약 불가(만차·마감) */
-export function isCompanySoldOutForSearch(company: PolicyCompany, search: PolicySearch): boolean {
-  return !checkCompanyForSearch(company, search).allowed;
-}

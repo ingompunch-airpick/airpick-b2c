@@ -122,6 +122,20 @@ export function valetHandoffBadge(meet: boolean): 'Curbside' | 'Drop-off' {
   return meet ? 'Curbside' : 'Drop-off';
 }
 
+/**
+ * 키 보관 한 줄 — 업체가 상품에 적은 방식이 먼저.
+ * 적지 않은 발렛 상품은 인계 장소에 맞춘 기본 문구, 발렛이 아닌 상품에 값이 없으면 문구 없음(null).
+ * 홈 카드·업체 상세·예약 확인이 같은 문구를 쓴다.
+ */
+export function keyHandoverLine(product: ParkingProduct | null, meetHandoff: boolean): string | null {
+  if (product?.keyHandover === 'leave') return '키를 맡깁니다';
+  if (product?.keyHandover === 'keep') return '키를 직접 보관합니다';
+  if (!product || product.type === 'valet') {
+    return meetHandoff ? '키를 맡깁니다' : '단기주차장에서 키를 맡깁니다';
+  }
+  return null;
+}
+
 /** 비대면 입고 추가요금 — 필드 없음=0원 */
 export function companyDropFee(company: Company, terminal: Terminal): number {
   const fee = terminal === 'T2' ? company.dropFeeT2 : company.dropFeeT1;

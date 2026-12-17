@@ -216,6 +216,8 @@ export async function fetchCompanyBookingPolicy(
 
 export async function fetchCompanies(): Promise<Company[]> {
   const snap = await getDocs(collection(db, 'companies'));
+  // 인터넷이 끊기면 오류 대신 「빈 목록」이 올 수 있다 — 서버에서 받은 답이 아니면 실패로 본다
+  if (snap.empty && snap.metadata.fromCache) throw new Error('companies_offline');
   return snap.docs
     .map((d) => normalizeCompany(d.id, d.data() as Record<string, unknown>))
     .filter((c): c is Company => c !== null)
@@ -231,6 +233,8 @@ export async function fetchCompanyById(companyId: string): Promise<Company | nul
 }
 
 const companyListeners = new Set<(companies: Company[]) => void>();
+/** 목록을 못 불러왔을 때 알릴 화면 */
+const companyErrorListeners = new Set<() => void>();
 /** 세션 동안 유지. 구독 해제해도 비우지 않는다. */
 let companyListCache: Company[] | null = null;
 let companyListInFlight: Promise<Company[]> | null = null;
@@ -252,6 +256,8 @@ async function ensureCompaniesLoaded(): Promise<Company[]> {
     })
     .catch((err) => {
       companyListInFlight = null;
+      console.warn('companies load failed:', err);
+      companyErrorListeners.forEach((listener) => listener());
       throw err;
     });
 
@@ -262,18 +268,28 @@ async function ensureCompaniesLoaded(): Promise<Company[]> {
  * 화면 여러 곳이 불러도 getDocs는 세션당 한 번.
  * 실시간 onSnapshot 없음 — 예약 직전 개별 getDoc으로 마감·휴무를 맞춘다.
  */
-export function subscribeCompanies(onData: (companies: Company[]) => void): () => void {
+export function subscribeCompanies(
+  onData: (companies: Company[]) => void,
+  /** 목록을 못 불러왔을 때 — 화면이 「다시 시도」를 보여 준다 */
+  onError?: () => void
+): () => void {
   companyListeners.add(onData);
+  if (onError) companyErrorListeners.add(onError);
   if (companyListCache) {
     onData(companyListCache);
   } else {
-    void ensureCompaniesLoaded().catch((err) => {
-      console.warn('companies load failed:', err);
-    });
+    // 실패 알림은 ensureCompaniesLoaded 가 한 번만 보낸다
+    void ensureCompaniesLoaded().catch(() => undefined);
   }
   return () => {
     companyListeners.delete(onData);
+    if (onError) companyErrorListeners.delete(onError);
   };
+}
+
+/** 「다시 시도」 — 못 불러온 업체 목록을 다시 받는다. 결과는 subscribeCompanies 로 전해진다 */
+export function retryCompaniesLoad(): void {
+  void ensureCompaniesLoaded().catch(() => undefined);
 }
 
 /** 예약 직전 등 — 단건 최신값을 캐시에 반영(있을 때만) */

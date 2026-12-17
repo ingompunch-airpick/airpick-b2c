@@ -30,6 +30,7 @@ import {
   companyDropFee,
   findParkingProduct,
   handoffSearchForCompany,
+  keyHandoverLine,
   valetHandoffBadge,
   valetHandoffTitle,
 } from '../utils/parkingProducts';
@@ -428,7 +429,10 @@ export default function CompanyDetailSheet({
   const pin = pickupPin(search.terminal, pickupId);
   const meetHandoff = pin.meetHandoff;
   const transferTitle = valetHandoffTitle(meetHandoff);
-  const keyTitle = meetHandoff ? '키를 맡깁니다' : '단기주차장에서 키를 맡깁니다';
+  // 키 보관은 업체가 상품에 적은 방식대로 (홈 카드와 같은 문구)
+  const product = findParkingProduct(company, search, meetHandoff);
+  const keyTitle = keyHandoverLine(product, meetHandoff);
+  const keyChip = keyTitle ? (product?.keyHandover === 'keep' ? '키 직접 보관' : '키 맡김') : null;
   const lotLabel = parkingTypeLabel(search.isIndoor);
   const thumbSrc = companyThumbnailUrl(companyCardPhotoUrl(company, search.isIndoor), 128);
   const stay = formatStayPhrase(
@@ -513,7 +517,7 @@ export default function CompanyDetailSheet({
             </div>
             <ul className="mt-3 space-y-2.5">
               <FactIconRow icon={Car} title={transferTitle} detail={pin.detail} />
-              <FactIconRow icon={KeyRound} title={keyTitle} />
+              {keyTitle ? <FactIconRow icon={KeyRound} title={keyTitle} /> : null}
               {insuranceLabel || coverageLimitText ? (
                 <FactIconRow
                   icon={Shield}
@@ -679,9 +683,11 @@ export default function CompanyDetailSheet({
             <span className="rounded-full bg-sky-bg px-2.5 py-1 text-[12px] font-bold text-ink ring-1 ring-sky-border/60">
               {lotLabel}
             </span>
-            <span className="rounded-full bg-sky-bg px-2.5 py-1 text-[12px] font-bold text-ink ring-1 ring-sky-border/60">
-              키 맡김
-            </span>
+            {keyChip ? (
+              <span className="rounded-full bg-sky-bg px-2.5 py-1 text-[12px] font-bold text-ink ring-1 ring-sky-border/60">
+                {keyChip}
+              </span>
+            ) : null}
           </div>
           <div className="mb-3 flex items-end justify-between gap-3">
             <div className="min-w-0">

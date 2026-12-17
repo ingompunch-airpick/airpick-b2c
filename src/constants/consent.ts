@@ -15,7 +15,6 @@ export const INTERMEDIARY_DISCLAIMER = [
 /** ① 에어픽 서비스(중개) 이용약관 */
 export const AIRPICK_PLATFORM_TERMS = {
   title: '① 에어픽 서비스(중개) 이용약관',
-  checkbox: '에어픽 서비스(중개) 이용약관에 동의합니다. (필수)',
   articles: [
     {
       heading: '제1조 (목적)',
@@ -86,7 +85,6 @@ export function buildParkingServiceTerms(providerName?: string) {
   const company = providerName?.trim() || '제휴 업체';
   return {
     title: `② ${company} 주차대행 서비스 이용약관`,
-    checkbox: `${company} 주차대행 서비스 이용약관에 동의합니다. (필수)`,
     articles: [
       {
         heading: '제1조 (목적)',
@@ -176,7 +174,6 @@ export function buildParkingServiceTerms(providerName?: string) {
 /** ③ 개인정보 수집 및 이용 동의 */
 export const PRIVACY_CONSENT = {
   title: '③ 개인정보 수집 및 이용 동의',
-  checkbox: '개인정보 수집 및 이용에 동의합니다. (필수)',
   controller: '에어픽',
   purposes: [
     '예약 접수',
@@ -207,7 +204,6 @@ export function buildThirdPartyPrivacyConsent(providerName?: string) {
   const company = providerName?.trim() || '제휴 업체';
   return {
     title: '④ 개인정보 제3자 제공 동의',
-    checkbox: '개인정보 제3자 제공에 동의합니다. (필수)',
     recipient: company,
     purposes: [
       '주차대행 서비스 제공',

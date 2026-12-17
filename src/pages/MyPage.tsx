@@ -879,7 +879,6 @@ export default function MyPage({
             <ReservationLookupForm
               onLookup={handleLookup}
               loading={loading}
-              initialMode={recentCarNumber ? 'carNumber' : undefined}
               initialValue={recentCarNumber || undefined}
             />
           )}

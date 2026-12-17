@@ -72,6 +72,7 @@ import {
   companyDropFee,
   findParkingProduct,
   handoffSearchForCompany,
+  keyHandoverLine,
   valetHandoffTitle,
 } from '../utils/parkingProducts';
 import { handoffPlaceLine, pickupPin } from '../data/pickupPins';
@@ -193,7 +194,6 @@ export default function BookingModal({
 }: {
   company: Company;
   search: BookingSearch;
-  price: number;
   onClose: () => void;
   onDismiss: () => void;
   onSuccess: (reservationId: string) => void;
@@ -992,14 +992,15 @@ export default function BookingModal({
       if (!(err instanceof BookingPriceChangedError)) reportError('error', err, '예약 저장');
       trackBookingStep('fail', { companyId: company.id });
       const raw = err instanceof Error ? err.message : '';
+      // 서버가 손님에게 보내는 안내(한글)만 그대로 보여 준다. 영어로 된 개발용 오류는 보여 주지 않는다.
       setError(
         raw.includes('Missing or insufficient permissions') || raw.includes('permission-denied')
           ? '예약 저장 권한이 없습니다. 잠시 후 다시 시도해 주세요. 계속되면 고객센터로 문의해 주세요.'
-          : raw && raw !== 'Failed to fetch'
-            ? raw.includes('Unsupported field value')
-              ? '예약 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.'
-              : raw
-            : '예약 저장에 실패했습니다. Firebase 익명 로그인 설정을 확인해 주세요.'
+          : /[가-힣]/.test(raw)
+            ? raw
+            : !raw || raw === 'Failed to fetch'
+              ? '예약 저장에 실패했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.'
+              : '예약 저장에 실패했습니다. 잠시 후 다시 시도해 주세요. 계속되면 고객센터로 문의해 주세요.'
       );
     } finally {
       submittingRef.current = false;
@@ -1542,6 +1543,8 @@ export default function BookingModal({
       : 'short';
   const pin = pickupPin(search.terminal, pickupId);
   const transferTitle = valetHandoffTitle(pin.meetHandoff);
+  // 키 보관은 업체가 상품에 적은 방식대로 (홈 카드·업체 상세와 같은 문구)
+  const keyLine = keyHandoverLine(parkingProduct, pin.meetHandoff);
   const companyName = displayCompanyName(company.name);
   const scheduleLine = `${formatDateDisplay(search.departureDate)} ${search.departureTime} — ${formatDateDisplay(search.arrivalDate)} ${search.arrivalTime}`;
   const lotLabel = parkingTypeLabel(search.isIndoor);
@@ -1581,10 +1584,12 @@ export default function BookingModal({
             {payableTotal.toLocaleString()}원
           </span>
         </li>
-        <li className="flex items-center gap-2.5 text-[14px] font-semibold text-ink">
-          <KeyRound size={18} className="shrink-0" aria-hidden />
-          {pin.meetHandoff ? '키를 맡깁니다' : '단기주차장에서 키를 맡깁니다'}
-        </li>
+        {keyLine ? (
+          <li className="flex items-center gap-2.5 text-[14px] font-semibold text-ink">
+            <KeyRound size={18} className="shrink-0" aria-hidden />
+            {keyLine}
+          </li>
+        ) : null}
       </ul>
       {editSchedule ? (
         <div className="mt-3 space-y-3 border-t border-[#0f1a2e]/8 pt-3">

@@ -70,20 +70,3 @@ export const SITE_NAV_LEGAL = [
   { href: '/refund/', label: '취소·환불' },
   { href: '/privacy/', label: '개인정보처리방침' },
 ] as const;
-
-/** 플랫 목록 (사이트링크·크롤용) — 섹션에서 메일·중복 제외 */
-export const SITE_NAV_PRIMARY = [
-  ...SITE_NAV_SITELINKS,
-  { href: '/guides/', label: '가이드' },
-  { href: '/partners/', label: '입점 업체' },
-  { href: '/faq/', label: 'FAQ' },
-] as const;
-
-export const SITE_NAV_SECONDARY = [
-  { href: '/about/', label: '에어픽 소개' },
-  { href: '/facts/', label: '사실 확인' },
-  { href: '/pricing/', label: '요금 안내' },
-  { href: '/terms/', label: '이용약관' },
-  { href: '/refund/', label: '취소·환불 정책' },
-  { href: '/privacy/', label: '개인정보처리방침' },
-] as const;

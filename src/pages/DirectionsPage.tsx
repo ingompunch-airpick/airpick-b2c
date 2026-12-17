@@ -176,7 +176,7 @@ function HubPage() {
             {HANDOFF_PAGE.drop.choiceLabel}
           </p>
           <p className="mt-1 text-[13px] font-semibold leading-snug text-stone-500">
-            가유·시즌·안녕 등 · 단기주차장에 세운 뒤 내립니다.
+            단기주차장에 차를 세운 뒤 내립니다.
           </p>
         </a>
 

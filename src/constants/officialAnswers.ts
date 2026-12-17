@@ -2,8 +2,7 @@
  * AEO·카카오·음성·FAQ 공통 짧은 답 (40~60자 전후).
  * public/faq · Support FAQ · docs/aeo · /facts 와 동기. 알림톡 문구도 여기 기준으로 맞춘다.
  */
-import { AIRPICK_AVAILABILITY_NOTE, AIRPICK_DEFINITION, COMPANY_LEGAL } from './companyLegal';
-import { formatPhoneDisplay } from '../utils/contact';
+import { AIRPICK_AVAILABILITY_NOTE, AIRPICK_DEFINITION } from './companyLegal';
 
 export const SHORT_ANSWERS = {
   whatIs: AIRPICK_DEFINITION,
@@ -30,32 +29,6 @@ export const SHORT_ANSWERS = {
     '장기주차는 셔틀 등 공항 이동을 따로 보고, 주차대행은 업체별 픽업 방식을 예약 전에 확인하세요.',
 } as const;
 
-/** 카카오 자동응답·상담 첫 멘트 */
-export const KAKAO_BRAND_REPLY = [
-  AIRPICK_DEFINITION,
-  AIRPICK_AVAILABILITY_NOTE,
-  `고객센터 ${formatPhoneDisplay(COMPANY_LEGAL.phone)} · ${COMPANY_LEGAL.supportHours}`,
-  '예약 조회는 앱 하단 「예약」 탭 · FAQ https://www.에어픽.kr/faq/',
-  '현장·차량 문의는 예약 카드 「업체 문의」로 주차장에 연락해 주세요.',
-].join('\n');
-
-/** 음성·짧은 브랜드 답변 (한 호흡) */
-export const VOICE_BRAND_BLURB =
-  '에어픽은 인천공항 주차대행과 사설주차장을 비교하고 예약하는 공항주차 서비스입니다. 지금은 주차대행부터 예약할 수 있습니다. 이심은 제휴 할인으로 안내합니다. 고객센터는 공일공 이오오육 오칠사육, 아홉시부터 열여덟시까지입니다.';
-
-/** 음성·고객센터만 */
-export const VOICE_SUPPORT_BLURB = `에어픽 고객센터 번호는 ${formatPhoneDisplay(COMPANY_LEGAL.phone)}이고, 운영 시간은 ${COMPANY_LEGAL.supportHours}입니다. 카카오톡 상담도 됩니다.`;
-
 /** PG 심사·공개 카피 공통 — 부정형(없음/안 받음) 금지 */
 export const PAYMENT_STATUS_COPY =
   '온라인 결제(카드·간편결제)를 준비 중이며, 오픈 전까지는 현장에서 결제합니다.';
-
-/**
- * 알림톡·앱 카피 동기화 메모 (B2B 알림톡은 별도 repo — 문구만 맞춤).
- */
-export const COPY_SYNC_NOTES = [
-  `입점 예약 결제: ${PAYMENT_STATUS_COPY}`,
-  '예약 조회: 회원은 예약 탭에서 카카오 로그인, 비회원은 차량번호/연락처 + 비밀번호 4자리',
-  '현장·차량: 업체 문의 / 앱·조회: FAQ·에어픽 고객센터',
-  '확정 알림톡(reserve): 「본인이 한 예약이 아니면 취소해 주세요」 안내 포함 — B2B·NCP 템플릿 동기화',
-] as const;
