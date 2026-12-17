@@ -9,6 +9,7 @@ import {
 } from './components/LoadingSkeletons';
 import AppMenuSheet from './components/AppMenuSheet';
 import BottomNav from './components/BottomNav';
+import CompaniesLoadError from './components/CompaniesLoadError';
 import BrandIntroGate, {
   clearBrandIntroSeen,
   markBrandIntroSeen,
@@ -16,7 +17,7 @@ import BrandIntroGate, {
 } from './components/BrandIntroGate';
 import Header from './components/Header';
 import SiteFooter from './components/SiteFooter';
-import { subscribeCompanies } from './lib/companies';
+import { retryCompaniesLoad, subscribeCompanies } from './lib/companies';
 import {
   clearBookingDraft,
   readBookingDraft,
@@ -135,6 +136,8 @@ export default function App() {
   const [search, setSearch] = useState<BookingSearch>(() => readBookingQueryPrefill().search);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState(true);
+  /** 업체 목록을 못 불러옴 — 뼈대 화면 대신 안내와 「다시 시도」 */
+  const [companiesFailed, setCompaniesFailed] = useState(false);
   const [partnerDetail, setPartnerDetail] = useState<{ company: Company; price: number } | null>(
     null
   );
@@ -287,15 +290,19 @@ export default function App() {
 
     const start = () => {
       if (cancelled) return;
-      unsub = subscribeCompanies((list) => {
-        // demo 는 내부 실결제 시험(?paytest=1)에서만 보인다
-        setCompanies(
-          list.filter(
-            (c) => c.id !== 'airpick' && c.id !== 'air25' && (c.id !== 'demo' || hasPayTestFlag())
-          )
-        );
-        setLoading(false);
-      });
+      unsub = subscribeCompanies(
+        (list) => {
+          // demo 는 내부 실결제 시험(?paytest=1)에서만 보인다
+          setCompanies(
+            list.filter(
+              (c) => c.id !== 'airpick' && c.id !== 'air25' && (c.id !== 'demo' || hasPayTestFlag())
+            )
+          );
+          setCompaniesFailed(false);
+          setLoading(false);
+        },
+        () => setCompaniesFailed(true)
+      );
     };
 
     const afterPaint = () => {
@@ -668,7 +675,14 @@ export default function App() {
         }}
       />
       <main className="app-main">
-        {loading && (tab === 'home' || tab === 'compare') ? (
+        {loading && companiesFailed && (tab === 'home' || tab === 'compare') ? (
+          <CompaniesLoadError
+            onRetry={() => {
+              setCompaniesFailed(false);
+              retryCompaniesLoad();
+            }}
+          />
+        ) : loading && (tab === 'home' || tab === 'compare') ? (
           tab === 'home' ? <HomePageSkeleton /> : <ComparePageSkeleton />
         ) : homeTone ? (
           <Suspense fallback={pageFallback}>{page}</Suspense>
@@ -709,7 +723,6 @@ export default function App() {
           <BookingModal
             company={bookingTarget.company}
             search={search}
-            price={bookingTarget.price}
             onClose={closeBooking}
             onBooked={(id) => setLastReservationId(id)}
             onDismiss={() => {

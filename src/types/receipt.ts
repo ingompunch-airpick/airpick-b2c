@@ -1,6 +1,8 @@
 /** 접수증 공개 API 응답 (토큰 검증 후) */
 export interface ReceiptPublic {
   id: string;
+  /** 예약번호(AP-…). 예전 예약에는 없을 수 있다 */
+  bookingNo?: string;
   companyId?: string;
   companyName: string;
   userName: string;

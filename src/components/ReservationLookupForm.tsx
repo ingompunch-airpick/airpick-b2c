@@ -22,8 +22,6 @@ export default function ReservationLookupForm({
 }: {
   onLookup: (mode: ReservationLookupMode, value: string, password: string) => void;
   loading?: boolean;
-  /** 예전 호출부 호환 — 이제 입력값으로 자동 판단 */
-  initialMode?: ReservationLookupMode;
   initialValue?: string;
 }) {
   const [value, setValue] = useState(initialValue ?? '');

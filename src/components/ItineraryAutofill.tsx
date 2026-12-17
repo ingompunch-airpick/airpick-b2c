@@ -141,7 +141,7 @@ export default function ItineraryAutofill({ onApply }: { onApply: (v: ItineraryA
           여행사 일정표 캡처, e-티켓 PDF도 돼요. 사진은 저장하지 않아요.
         </p>
         {textOpen ? (
-          <div className="mt-2">
+          <div className="mt-2" data-clarity-mask="True">
             <textarea
               value={pasted}
               onChange={(e) => setPasted(e.target.value)}
@@ -181,7 +181,7 @@ export default function ItineraryAutofill({ onApply }: { onApply: (v: ItineraryA
   }
 
   return (
-    <div className="rounded-xl bg-[#f4f5f7] p-3.5">
+    <div className="rounded-xl bg-[#f4f5f7] p-3.5" data-clarity-mask="True">
       <p className="text-[15px] font-bold text-ink">이렇게 읽었어요. 맞나요?</p>
       <dl className="mt-2.5 space-y-2 text-[14px]">
         {out ? (

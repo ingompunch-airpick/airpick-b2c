@@ -259,10 +259,10 @@ export function socialLoginErrorMessage(err: unknown): string | null {
     return '팝업이 막혀 있습니다. 브라우저에서 팝업을 허용한 뒤 다시 눌러 주세요.';
   }
   if (code === 'auth/unauthorized-domain') {
-    return '이 주소는 Firebase에 등록되지 않았습니다. localhost 또는 www.에어픽.kr에서 다시 눌러 주세요.';
+    return '이 주소에서는 카카오 로그인을 쓸 수 없습니다. www.에어픽.kr에서 다시 눌러 주세요.';
   }
   if (code === 'auth/operation-not-allowed') {
-    return '카카오 로그인이 Firebase에서 꺼져 있습니다. 비회원으로 접수할 수 있습니다.';
+    return '지금은 카카오 로그인을 쓸 수 없습니다. 비회원으로 접수할 수 있습니다.';
   }
   if (code === 'auth/account-exists-with-different-credential') {
     return '이 메일은 다른 로그인으로 이미 쓰이고 있습니다. 그때 쓴 버튼으로 다시 들어와 주세요.';
@@ -274,10 +274,10 @@ export function socialLoginErrorMessage(err: unknown): string | null {
     detail.includes('Client authentication failed') ||
     detail.includes('invalid_grant')
   ) {
-    return '카카오 Client Secret이 Firebase와 맞지 않습니다. REST API 키의 시크릿을 다시 넣고 저장해 주세요.';
+    return '카카오 로그인에 실패했습니다. 잠시 후 다시 눌러 주세요. 비회원으로 접수할 수 있습니다.';
   }
-  if (code) return `로그인 실패 (${code}). 비회원으로 접수할 수 있습니다.`;
-  if (detail) return `로그인 실패. ${detail.slice(0, 120)}`;
+  // 오류 코드는 문의 때 확인용으로만 남기고, 개발용 설명(detail)은 손님에게 보여 주지 않는다
+  if (code) return `로그인에 실패했습니다 (${code}). 비회원으로 접수할 수 있습니다.`;
   return '로그인에 실패했습니다. 비회원으로 접수할 수 있습니다.';
 }
 

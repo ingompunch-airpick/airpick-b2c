@@ -80,7 +80,8 @@ export default function ReceiptPage({ reservationId }: { reservationId: string }
     );
   }
 
-  const receiptNo = receipt.id;
+  // 손님이 전화로 불러 주는 번호 — 업체·고객센터가 찾을 수 있는 예약번호를 먼저 쓴다
+  const receiptNo = receipt.bookingNo || receipt.id;
 
   return (
     <div className="min-h-dvh bg-neutral-100 px-4 py-6 print:bg-white print:p-0" data-clarity-mask="True">

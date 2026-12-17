@@ -17,22 +17,6 @@ export function isAirpickPartner(company: Company): boolean {
   return company.isAirpickPartner !== false;
 }
 
-/**
- * 홈·비교에서 두 업체가 함께 있을 때 고정 상대 순위 (후기·가격보다 앞).
- * 둘 다 목록에 있을 때만 적용 — 다른 업체와의 순서는 그대로.
- */
-const PARTNER_RELATIVE_ORDER: Record<string, number> = {
-  bucks: 0,
-  asia: 1,
-};
-
-export function comparePartnerRelativeOrder(aId: string, bId: string): number {
-  const a = PARTNER_RELATIVE_ORDER[aId.trim().toLowerCase()];
-  const b = PARTNER_RELATIVE_ORDER[bId.trim().toLowerCase()];
-  if (a == null || b == null) return 0;
-  return a - b;
-}
-
 export interface PricedCompany {
   company: Company;
   price: number;
@@ -136,8 +120,6 @@ function sortByPrice(
 ): PricedCompany[] {
   return sortSoldOutLast(
     [...items].sort((a, b) => {
-      const partnerOrder = comparePartnerRelativeOrder(a.company.id, b.company.id);
-      if (partnerOrder !== 0) return partnerOrder;
       if (a.price !== b.price) return a.price - b.price;
       const aSnap = reviewSnapshots[a.company.id];
       const bSnap = reviewSnapshots[b.company.id];
@@ -155,11 +137,6 @@ function sortByPrice(
       return a.company.name.localeCompare(b.company.name, 'ko');
     })
   );
-}
-
-/** 섹션에 해당 터미널 대면 가능 업체가 하나라도 있는지 */
-export function sectionHasFaceToFace(items: PricedCompany[], terminal: Terminal): boolean {
-  return items.some((item) => companyValetFee(item.company, terminal) != null);
 }
 
 /** 에어픽이 직접 확인한 업체만 · 가격순. 대면·비대면 구분은 홈 목록에서 한다 */
@@ -182,8 +159,6 @@ export function sortPartnersByRating(
 ): PricedCompany[] {
   return sortSoldOutLast(
     [...items].sort((a, b) => {
-      const partnerOrder = comparePartnerRelativeOrder(a.company.id, b.company.id);
-      if (partnerOrder !== 0) return partnerOrder;
       const aSnap = reviewSnapshots[a.company.id];
       const bSnap = reviewSnapshots[b.company.id];
       const aRating =

@@ -24,9 +24,9 @@
 |--|------------------------|---------------|
 | Cloud Functions | **여기만** 통합·배포 | **배포 금지** |
 | Firestore · Storage rules | **여기만** 배포 | **배포 금지** |
-| 손님 웹·앱 | — | Hosting · Capacitor만 |
+| 손님 웹 | — | Hosting만 |
 
-- **이 repo에서 배포해도 되는 것:** `npm run deploy:hosting` (또는 preview 채널), Capacitor/스토어 빌드
+- **이 repo에서 배포해도 되는 것:** `npm run deploy:hosting` (또는 preview 채널)
 - **하지 말 것:** `firebase deploy --only functions` · `firestore:rules` · `storage`  
   → B2B 함수·잠금이 날아갈 수 있음
 - `npm run deploy:functions` / `deploy:rules` / `deploy:storage` 는 막아 두었습니다 (실행 시 즉시 실패).

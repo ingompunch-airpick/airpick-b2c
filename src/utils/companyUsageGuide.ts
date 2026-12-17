@@ -64,7 +64,7 @@ export function defaultCompanyUsageSteps(company: {
   return [
     {
       title: '온라인 예약',
-      body: '에어픽에서 일정과 차량 정보를 입력해 예약합니다. 업체가 예약을 확인하고 입금 방법을 안내합니다.',
+      body: '에어픽에서 일정과 차량 정보를 입력해 예약합니다. 업체가 예약을 확인하고, 요금은 현장에서 결제합니다.',
     },
     {
       title: '도착 전 연락',

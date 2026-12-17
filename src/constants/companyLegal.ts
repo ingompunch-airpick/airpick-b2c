@@ -33,8 +33,6 @@ export const COMPANY_LEGAL = {
    * 통신판매업 신고번호 (정부24 발급, 2026-12-10).
    */
   mailOrderNumber: '2026-인천영종-0355' as string | null,
-  /** 약관·방침 시행일 표기 */
-  policyEffectiveDate: '2026년 7월 1일',
 } as const;
 
 /** 포트원·크롤러용 공개 정책 URL (trailing slash) */
