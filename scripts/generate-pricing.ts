@@ -20,6 +20,7 @@ import {
   mergePartnerPricing,
 } from '../src/utils/pricing';
 import { LEGAL_SITE_FOOTER_HTML } from './legal-site-footer.mjs';
+import { aiLinkNoteHtml, refreshExampleDates } from './ai-link-note.mjs';
 import { parseVerificationView } from '../src/utils/verification';
 import { DEFAULT_CANCEL_CUTOFF_HOURS } from '../src/utils/reservationCancel';
 import { APP_CONFIG } from '../src/constants/appConfig';
@@ -39,6 +40,14 @@ const cachePath = path.join(root, 'data/partners/pricing-companies.generated.jso
 const outDir = path.join(root, 'public/pricing');
 const outHtml = path.join(outDir, 'index.html');
 const llmsPath = path.join(root, 'public/llms.txt');
+/** AI 예약 안내 페이지 — 예시 주소 날짜만 매 빌드 오늘 이후로 맞춘다 */
+const aiBookingPath = path.join(root, 'public/ai-booking/index.html');
+/**
+ * 손님 목록에 나오지 않는 내부·시험용 업체 문서 — 요금표·llms·업체 수에서도 뺀다.
+ * 앱 목록과 같은 규칙: src/App.tsx (airpick·air25 제외, demo 는 ?paytest=1 에서만),
+ * 시험 업체 목록은 src/lib/paymentMode.ts PAYMENT_TEST_COMPANY_IDS. 거기를 바꾸면 여기도 같이 바꾼다.
+ */
+const NOT_LISTED_COMPANY_IDS = new Set(['airpick', 'air25', 'demo']);
 /** 업체 상세 공개 페이지(/partners/{id}/)용 — generate-partners.mjs 가 읽는다 */
 const profilesPath = path.join(root, 'data/partners/profiles.generated.json');
 const PROFILE_DAYS = [2, 3, 5, 7] as const;
@@ -137,6 +146,7 @@ function visibleLotsFromProducts(data: Record<string, unknown>): { indoor: boole
 function companyFromFirestore(id: string, data: Record<string, unknown>): Company | null {
   const name = String(data.name || '').trim();
   if (!name) return null;
+  if (NOT_LISTED_COMPANY_IDS.has(id)) return null;
   if (String(data.status || '') === 'suspended') return null;
   if (data.listingApproved === false) return null;
   if (data.isAirpickPartner === false) return null;
@@ -590,6 +600,8 @@ ${jsonLdForScript(pricingJsonLd({ asOf, startYmd, companies, cells }))}
 ${sections}
 ${longStayHtml}
 
+${aiLinkNoteHtml({ asOf })}
+
       <section class="section"><h2>사업자 정보</h2><div class="card"><p>상호·연락처는 아래 푸터를 확인해 주세요.</p></div></section>
       ${LEGAL_SITE_FOOTER_HTML}
     </div>
@@ -660,8 +672,40 @@ function buildLlmsBlock(opts: {
   return lines.join('\n');
 }
 
-async function patchLlms(block: string): Promise<void> {
+/**
+ * llms.txt 에서 손으로 써 둔 줄 가운데 시간이 지나면 틀려지는 것만 매 빌드 맞춘다.
+ * - 「최종 업데이트」 날짜
+ * - 예시 주소의 날짜(지난 날짜가 되지 않게)
+ * - partner(선택) 업체 ID 목록 — 요금표와 같은 업체만(숨김·정지·시험 업체 제외)
+ */
+function refreshLlmsStaticLines(raw: string, asOf: string, companies: Company[]): string {
+  let out = raw.replace(/^최종 업데이트: \d{4}-\d{2}-\d{2}$/m, `최종 업데이트: ${asOf}`);
+  out = refreshExampleDates(out, asOf);
+  if (companies.length) {
+    const ids = companies.map((c) => `${c.id}(${displayCompanyName(c.name)})`).join(', ');
+    out = out.replace(
+      /^- partner\(선택\): .*$/m,
+      `- partner(선택): ${ids}. 업체마다 터미널·실내/야외 운영이 다르며, 조건에 맞지 않으면 목록만 보입니다`
+    );
+  }
+  return out;
+}
+
+/** /ai-booking/ 안내 페이지의 예시 주소 날짜를 오늘 이후로 맞춘다 (다른 글은 그대로) */
+async function refreshAiBookingPage(asOf: string): Promise<void> {
+  let raw: string;
+  try {
+    raw = await readFile(aiBookingPath, 'utf8');
+  } catch {
+    return;
+  }
+  const next = refreshExampleDates(raw, asOf);
+  if (next !== raw) await writeFile(aiBookingPath, next, 'utf8');
+}
+
+async function patchLlms(block: string, asOf: string, companies: Company[]): Promise<void> {
   let raw = await readFile(llmsPath, 'utf8');
+  raw = refreshLlmsStaticLines(raw, asOf, companies);
   const start = raw.indexOf(LLMS_START);
   const end = raw.indexOf(LLMS_END);
   if (start >= 0 && end > start) {
@@ -745,6 +789,7 @@ async function loadCompaniesFromCache(): Promise<Company[]> {
     companies: Company[];
   };
   return (raw.companies || [])
+    .filter((c) => !NOT_LISTED_COMPANY_IDS.has(c.id))
     .map((c) => mergePartnerPricing(c))
     .sort((a, b) => displayCompanyName(a.name).localeCompare(displayCompanyName(b.name), 'ko'));
 }
@@ -897,7 +942,8 @@ async function main() {
 
   await mkdir(outDir, { recursive: true });
   await writeFile(outHtml, buildHtml({ asOf, startYmd, companies, cells, longCells }), 'utf8');
-  await patchLlms(buildLlmsBlock({ asOf, startYmd, companies, cells, longCells }));
+  await patchLlms(buildLlmsBlock({ asOf, startYmd, companies, cells, longCells }), asOf, companies);
+  await refreshAiBookingPage(asOf);
 
   // Firestore에서 새로 읽었을 때만 업체 상세 데이터를 갱신 (캐시로 돌 때는 지난 파일 유지)
   if (rawById.size) {

@@ -9,6 +9,19 @@ import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LEGAL_SITE_FOOTER_HTML } from './legal-site-footer.mjs';
+import { aiLinkNoteHtml, exampleOptionsFromHref } from './ai-link-note.mjs';
+
+/**
+ * 「AI 비서에게 예약을 맡길 때」 안내를 넣는 가이드 — 주차대행 예약으로 이어지는 주제만.
+ * (이심·이동 방법·이용 준비·보험 가이드에는 넣지 않는다. 페이지마다 aiLinkNote: true/false 로 바꿀 수 있다.)
+ */
+const AI_LINK_NOTE_CATEGORIES = new Set(['주차대행', '업체 선택', '터미널', '요금', '요금·일정', '이용 상황', '예약']);
+
+function wantsAiLinkNote(page) {
+  if (typeof page.aiLinkNote === 'boolean') return page.aiLinkNote;
+  if (page.ctaHref === '/esim') return false;
+  return AI_LINK_NOTE_CATEGORIES.has(page.category || '');
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -635,6 +648,10 @@ ${page.howTo.steps.map((s) => `          <li><strong>${esc(s.name)}</strong> —
     ],
   };
 
+  const aiLinkNote = wantsAiLinkNote(page)
+    ? aiLinkNoteHtml({ asOf: priceData?.asOf, ...exampleOptionsFromHref(page.ctaHref) })
+    : '';
+
   const secondaryCta =
     page.ctaHref === '/esim'
       ? `<a class="cta secondary" href="${esc(secondaryHref)}">주차대행도 비교하기</a>`
@@ -697,6 +714,8 @@ ${faqHtml}
       </section>
 
 ${sourcesHtml(page)}
+
+${aiLinkNote}
 
       <section class="section">
         <h2>더 알아보기</h2>

@@ -8,6 +8,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LEGAL_SITE_FOOTER_HTML } from './legal-site-footer.mjs';
+import { aiLinkNoteHtml } from './ai-link-note.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -559,6 +560,13 @@ function renderPartner(p, reviewsByCompany, meta = {}) {
       ? `${name}${particle} 에어픽에서 예약할 수 있는 인천공항 주차대행이에요. ${lotLabel(p)} 보관, 1박 2일 ${won(firstExample)}부터예요.`
       : `${name}${particle} 에어픽 입점 업체예요. 일정 넣어 예약하면, 맡긴 뒤 위치·사진·보험을 앱에서 볼 수 있어요.`);
   const bookHref = `/?partner=${encodeURIComponent(id)}&src=partner_page`;
+  // 예시 주소는 이 업체가 실제로 받는 조건으로 (야외만 하는 업체는 야외)
+  const aiLinkNote = aiLinkNoteHtml({
+    asOf: meta.asOf,
+    partnerId: id,
+    partnerName: name,
+    parking: p.supportsIndoor === false && p.supportsOutdoor ? 'outdoor' : 'indoor',
+  });
   const faqs = partnerFaqs(p, meta, reviewBundle);
   const photo = (Array.isArray(p.images) && p.images[0]) || p.imageUrl?.trim() || '';
   const prototypeNote = p.isPrototype
@@ -805,6 +813,8 @@ ${reviewsSectionHtml(reviewBundle)}
         <a class="cta" href="${esc(bookHref)}">${esc(name)} 예약하기</a>
         <a class="cta secondary" href="/">다른 업체와 비교</a>
       </section>
+
+${aiLinkNote}
 
       <section class="section">
         <h2>더 알아보기</h2>
