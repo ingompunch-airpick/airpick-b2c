@@ -1,7 +1,7 @@
 /**
  * 앱·폰 우선 — 유입은 앱이 더 많다 (docs/work/subpage-partner-style-plan.md 5번)
  * is-app  : 에어픽 앱(Capacitor), 홈 화면 앱(PWA), 카카오톡·네이버 등 앱 안 브라우저
- * has-dock: is-app 또는 폰 브라우저 → 하단 고정 「이심 · 주차대행 비교하기」
+ * has-dock: is-app 또는 폰 브라우저 → 하단 고정 「이심 · 주차대행 비교하기」 (가이드 요금 상자가 있으면 「요금 보기」)
  */
 (function () {
   var root = document.documentElement;
@@ -39,9 +39,25 @@
   } catch (_) {
     mainHref = '/';
   }
+  // 가이드: 「내 일정으로 요금 보기」 상자가 있으면 하단 버튼은 「요금 보기」 → 상자로 이동 (12-18)
+  var quoteBox = document.getElementById('quote-box');
+  if (quoteBox) {
+    mainHref = '#quote-box';
+    mainLabel = '요금 보기';
+  }
   dock.innerHTML = '<a class="sub" href="/esim">이심</a><a href=""></a>';
   dock.lastChild.setAttribute('href', mainHref);
   dock.lastChild.textContent = mainLabel;
+  if (quoteBox) {
+    dock.lastChild.addEventListener('click', function (e) {
+      e.preventDefault();
+      try {
+        quoteBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (_) {
+        quoteBox.scrollIntoView();
+      }
+    });
+  }
   document.body.appendChild(dock);
 })();
 

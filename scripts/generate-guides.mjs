@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LEGAL_SITE_FOOTER_HTML } from './legal-site-footer.mjs';
 import { aiLinkNoteHtml, exampleOptionsFromHref } from './ai-link-note.mjs';
+import { quoteBoxHtml, quoteBoxPosition, relatedGuides } from './guide-quote-box.mjs';
 
 /**
  * 「AI 비서에게 예약을 맡길 때」 안내를 넣는 가이드 — 주차대행 예약으로 이어지는 주제만.
@@ -100,7 +101,12 @@ function pageChrome(title) {
 }
 
 function seoBackScript() {
-  return `<script src="/seo-back.js?v=20261129b" defer></script>`;
+  return `<script src="/seo-back.js?v=20261218a" defer></script>`;
+}
+
+/** 가이드 「내 일정으로 요금 보기」 상자 동작 (없어도 상자는 견적 페이지로 넘어간다) */
+function guideQuoteScript() {
+  return `<script src="/guide-quote.js?v=20261218a" defer></script>`;
 }
 
 function howToJsonLd(howTo, pageUrl) {
@@ -180,7 +186,7 @@ function priceBoxHref(spec, slug) {
   return withGuideSrc(qs ? `/?${qs}` : '/', slug);
 }
 
-function priceBoxHtml(page, priceData) {
+function priceBoxHtml(page, priceData, { withCta = true } = {}) {
   const spec = priceBoxSpec(page);
   if (!spec || !priceData?.partners?.length) return '';
   const days = Number(spec.days) || 3;
@@ -222,7 +228,7 @@ ${rows.join('\n')}
           </tbody>
         </table>
         <p class="muted" style="font-size:0.8125rem">${asOf ? `${asOf} 기준 · ` : ''}앱 비교 화면과 같은 계산 · <a href="/pricing/">업체별 요금표</a></p>
-        <a class="cta" href="${esc(href)}">내 일정으로 요금 보기</a>
+        ${withCta ? `<a class="cta" href="${esc(href)}">내 일정으로 요금 보기</a>` : ''}
       </section>`;
 }
 
@@ -547,10 +553,13 @@ function renderPage(page, publishedPages, priceData) {
   const url = `https://www.에어픽.kr/guides/${page.slug}/`;
   const ctaHref = withGuideSrc(page.ctaHref || '/', page.slug);
   const secondaryHref = withGuideSrc('/', page.slug);
-  const otherGuides = publishedPages
-    .filter((p) => p.slug !== page.slug)
+  // 「더 알아보기」 — 같은 주제 6개만 (전체는 /guides/ 목록, 대표 결정 12-18)
+  const otherGuides = relatedGuides(page, publishedPages, 6)
     .map((p) => `<li><a href="/guides/${esc(p.slug)}/">${esc(p.h1)}</a></li>`)
     .join('\n            ');
+  // 「내 일정으로 요금 보기」 상자 — 49개는 첫 화면, 주차와 관계없는 6개는 본문 아래
+  const quoteBox = quoteBoxHtml(page, priceData);
+  const quoteBoxTop = quoteBoxPosition(page) === 'top';
 
   const sectionsHtml = (page.sections || [])
     .map((sec) => {
@@ -681,7 +690,7 @@ ${page.howTo.steps.map((s) => `          <li><strong>${esc(s.name)}</strong> —
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" />
-    <link rel="stylesheet" href="/seo.css?v=20261129c" />
+    <link rel="stylesheet" href="/seo.css?v=20261218a" />
     <script type="application/ld+json">
 ${JSON.stringify(graph, null, 2)}
     </script>
@@ -696,17 +705,21 @@ ${JSON.stringify(graph, null, 2)}
         ${page.answer ? `<p class="answer"><strong>${esc(page.answer)}</strong></p>` : ''}
         ${page.lead ? `<p>${page.lead}</p>` : ''}
         ${dateMetaLine(updatedLabel, verifiedLabel)}
-        <a class="cta" href="${esc(ctaHref)}">${esc(page.ctaLabel)}</a>
-        ${secondaryCta}
+        ${quoteBoxTop ? '' : `<a class="cta" href="${esc(ctaHref)}">${esc(page.ctaLabel)}</a>
+        ${secondaryCta}`}
       </header>
 
-${priceBoxHtml(page, priceData)}
+${quoteBoxTop ? quoteBox : ''}
+
+${priceBoxHtml(page, priceData, { withCta: !quoteBoxTop })}
 
 ${dataBlockHtml(page, priceData)}
 
 ${howToHtml}
 
 ${sectionsHtml}
+
+${quoteBoxTop ? '' : quoteBox}
 
       <section class="section">
         <h2>자주 묻는 질문</h2>
@@ -721,6 +734,7 @@ ${aiLinkNote}
         <h2>더 알아보기</h2>
         <ul>
             ${otherGuides}
+            <li><a href="/guides/">가이드 전체 보기</a></li>
             <li><a href="/">인천공항 주차대행 비교</a></li>
             <li><a href="/partners/">입점 업체</a></li>
             <li><a href="/esim">이심(eSIM) 제휴 할인</a></li>
@@ -736,6 +750,7 @@ ${aiLinkNote}
 ${LEGAL_SITE_FOOTER_HTML}
     </div>
     ${seoBackScript()}
+    ${guideQuoteScript()}
   </body>
 </html>
 `;
@@ -834,7 +849,7 @@ ${items}
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" />
-    <link rel="stylesheet" href="/seo.css?v=20261129c" />
+    <link rel="stylesheet" href="/seo.css?v=20261218a" />
     <script type="application/ld+json">
 ${JSON.stringify(graph, null, 2)}
     </script>
