@@ -173,7 +173,11 @@
 
     if (full.length) {
       var names = [];
-      for (var j = 0; j < full.length; j++) names.push(full[j].name);
+      // 같은 업체가 다른 주차장은 비어 있을 수 있어 「야외」「실내」를 같이 적는다
+      for (var j = 0; j < full.length; j++) {
+        var lot = full[j].parking === 'indoor' ? '실내' : full[j].parking === 'outdoor' ? '야외' : '';
+        names.push(full[j].name + (lot ? '(' + lot + ')' : ''));
+      }
       results.appendChild(el('p', 'q-note', '만차: ' + names.join(', ')));
     }
 
