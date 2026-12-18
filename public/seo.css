@@ -310,3 +310,30 @@ html.has-dock .app-dock {
 
 /* 홈 안심케어 칸에서 #verified 같은 주소로 들어올 때 위 띠에 제목이 가리지 않게 */
 .section h2[id] { scroll-margin-top: 80px; }
+
+/* 가이드 「내 일정으로 요금 보기」 상자 (12-18) */
+.quote-box { padding: 28px 0 36px; scroll-margin-top: 72px; }
+.quote-box h2 { margin-bottom: 4px; }
+.quote-form { margin-top: 12px; padding: 20px; background: #fff; border: 1px solid rgba(184,146,58,.45); border-radius: var(--r-md); box-shadow: var(--shadow-hover); }
+.quote-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.quote-grid label.wide { grid-column: 1 / -1; }
+.quote-grid label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.quote-grid select, .quote-grid input { box-sizing: border-box; width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 15px; font-weight: 500; }
+.quote-grid input { -webkit-appearance: none; appearance: none; }
+.quote-grid select:focus, .quote-grid input:focus { outline: 2px solid rgba(184,146,58,.55); outline-offset: 1px; }
+.quote-form .quote-submit { width: 100%; margin: 16px 0 0; border: 0; cursor: pointer; font-family: inherit; }
+.quote-form .quote-submit[aria-busy="true"] { opacity: .7; }
+.quote-form .quote-trust { margin: 10px 0 0; font-size: 13px; text-align: center; }
+.quote-form .quote-error { margin: 12px 0 0; font-size: 14px; font-weight: 600; color: #b42318; }
+.quote-results:empty { display: none; }
+.quote-results { margin-top: 16px; padding: 4px 20px 16px; background: #fff; border: 1px solid var(--border); border-radius: var(--r-md); }
+.quote-results .quote-period { margin: 14px 0 4px; font-size: 13px; color: var(--muted); }
+.quote-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.quote-item .q-name { margin: 0; font-size: 16px; font-weight: 700; color: var(--ink); }
+.quote-item .q-meta { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.quote-item .q-right { flex: 0 0 auto; text-align: right; }
+.quote-item .q-price { margin: 0; font-size: 17px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+.quote-item .q-book { display: inline-block; margin-top: 4px; font-size: 14px; font-weight: 700; color: var(--accent); text-decoration: none; }
+.quote-results .q-note { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+.quote-results .cta { width: 100%; margin: 14px 0 0; box-sizing: border-box; }
+@media (max-width: 360px) { .quote-grid { grid-template-columns: 1fr; } }
