@@ -275,10 +275,21 @@ function insuranceName(p) {
   return p.insurance?.productName || '';
 }
 
+/** 인천공항 공식 요금 토큰 — 업체 값이 없어도 늘 쓴다 (AIRPORT_OFFICIAL 한 곳만 고치면 모든 가이드가 바뀐다) */
+function officialTokens() {
+  return {
+    airportLongDaily: manWon(AIRPORT_OFFICIAL.longDaily),
+    airportShortDaily: manWon(AIRPORT_OFFICIAL.shortDaily),
+    airportLong7: manWon(AIRPORT_OFFICIAL.longDaily * 7),
+    officialValetFee: manWon(AIRPORT_OFFICIAL.valetFee),
+    officialValet7: manWon(officialValet(7, '야외')),
+  };
+}
+
 function buildTokens(priceData) {
-  if (!priceData?.partners?.length) return {};
+  const t = officialTokens();
+  if (!priceData?.partners?.length) return t;
   const ps = priceData.partners;
-  const t = {};
   const asOf = formatUpdated(priceData.asOf);
   if (asOf) t.asOf = asOf;
   t.partnerCount = `${ps.length}곳`;
@@ -341,7 +352,7 @@ function lowestExample(ps, parking, days) {
 
 /* 인천공항 공식 요금 (인천공항 주차요금·주차대행 안내, 주차장 이용 약관 별표1) — 바뀌면 asOf와 같이 고친다 */
 const AIRPORT_OFFICIAL = {
-  asOf: '2026-12-01',
+  asOf: '2026-12-18',
   valetFee: 20000,
   longDaily: 9000,
   shortDaily: 24000,
