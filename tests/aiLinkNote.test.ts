@@ -4,6 +4,7 @@ import {
   addDaysYmd,
   aiLinkNoteHtml,
   exampleBookingUrl,
+  exampleQuoteUrl,
   exampleOptionsFromHref,
   exampleStay,
   refreshExampleDates,
@@ -63,6 +64,18 @@ test('예시 주소 — 터미널·실내/야외·업체', () => {
   );
 });
 
+test('견적 주소 예시는 예약 주소와 같은 칸을 쓴다', () => {
+  assert.equal(
+    exampleQuoteUrl({ asOf: AS_OF, terminal: 'T2', parking: 'outdoor', partnerId: 'gayu' }),
+    'https://www.에어픽.kr/quote?terminal=T2&parking=outdoor&in=2026-12-31T10:00&out=2027-01-03T10:00&partner=gayu'
+  );
+  // 지난 날짜가 되면 같이 옮겨진다
+  assert.equal(
+    refreshExampleDates('https://www.에어픽.kr/quote?terminal=T1&parking=indoor&in=2026-12-02T10:00&out=2026-12-05T10:00', AS_OF),
+    'https://www.에어픽.kr/quote?terminal=T1&parking=indoor&in=2026-12-31T10:00&out=2027-01-03T10:00'
+  );
+});
+
 test('가이드 버튼 주소의 터미널·실내/야외를 예시에 그대로 쓴다', () => {
   assert.deepEqual(exampleOptionsFromHref('/?terminal=T2'), { terminal: 'T2' });
   assert.deepEqual(exampleOptionsFromHref('/?parking=indoor'), {});
@@ -75,5 +88,6 @@ test('안내 글에는 개인정보 칸이 없고 AI 표시(src=ai_agent)가 있
   assert.ok(html.includes('src=ai_agent'));
   assert.ok(html.includes('partner=wawa'));
   assert.ok(html.includes('/ai-booking/'));
+  assert.ok(html.includes('/quote?terminal=T1&amp;parking=indoor'));
   for (const key of ['name=', 'phone=', 'car=', 'tel=']) assert.ok(!html.includes(key), key);
 });

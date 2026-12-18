@@ -467,6 +467,34 @@
         }
       },
       {
+        "source": "/quote",
+        "function": {
+          "functionId": "quotePage",
+          "region": "asia-northeast3"
+        }
+      },
+      {
+        "source": "/api/quote",
+        "function": {
+          "functionId": "quotePage",
+          "region": "asia-northeast3"
+        }
+      },
+      {
+        "source": "/quote/",
+        "function": {
+          "functionId": "quotePage",
+          "region": "asia-northeast3"
+        }
+      },
+      {
+        "source": "/api/quote/",
+        "function": {
+          "functionId": "quotePage",
+          "region": "asia-northeast3"
+        }
+      },
+      {
         "source": "/join",
         "destination": "/partner.html"
       },
