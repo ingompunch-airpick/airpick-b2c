@@ -283,6 +283,7 @@ function officialTokens() {
     airportLong7: manWon(AIRPORT_OFFICIAL.longDaily * 7),
     officialValetFee: manWon(AIRPORT_OFFICIAL.valetFee),
     officialValet7: manWon(officialValet(7, '야외')),
+    officialValetIndoor7: manWon(officialValet(7, '실내')),
   };
 }
 
@@ -339,14 +340,19 @@ function buildTokens(priceData) {
     for (const [lot, key] of [['야외', 'Outdoor'], ['실내', 'Indoor']]) {
       const v = lowestExample(ps, lot, days);
       if (v) t[`min${key}${days}`] = manWon(v);
+      // 2터미널 — {{minOutdoor3T2|…}}
+      const v2 = lowestExample(ps, lot, days, 'T2');
+      if (v2) t[`min${key}${days}T2`] = manWon(v2);
     }
   }
+  const t2 = ps.map((p) => Number(p.t2Surcharge) || 0);
+  t.t2SurchargeClause = Math.max(...t2) > 0 ? `같거나 최대 ${manWon(Math.max(...t2))} 비싸요` : '1터미널과 같아요';
   return t;
 }
 
 /** 입점 업체 중 가장 낮은 예시 요금 (1터미널) */
-function lowestExample(ps, parking, days) {
-  const vals = ps.map((p) => exampleTotal(p, 'T1', parking, days)).filter(Boolean);
+function lowestExample(ps, parking, days, terminal = 'T1') {
+  const vals = ps.map((p) => exampleTotal(p, terminal, parking, days)).filter(Boolean);
   return vals.length ? Math.min(...vals) : null;
 }
 
@@ -510,7 +516,7 @@ function dataBlockHtml(page, priceData) {
     note = '순위가 아니라 업체가 등록한 내용을 나란히 놓은 표예요. 내 날짜·터미널 금액은 비교 화면에서 보세요.';
   }
   else if (kind === 'official') {
-    headers = ['일정', '공식 · 실외', '입점 업체 · 야외', '공식 · 실내', '입점 업체 · 실내'];
+    headers = ['일정', '공식 · 실외', '입점 업체 · 야외', '공식 · 실내(프리미엄)', '입점 업체 · 실내'];
     const cell = (partner, official) => {
       if (!partner) return '—';
       const diff = official - partner;
@@ -529,7 +535,7 @@ function dataBlockHtml(page, priceData) {
       ];
     });
     note =
-      `공식은 주차대행 서비스요금 ${won(AIRPORT_OFFICIAL.valetFee)}(일반차량)에 실외는 장기주차장, 실내는 단기주차장 하루 최대 요금(${won(AIRPORT_OFFICIAL.longDaily)} · ${won(AIRPORT_OFFICIAL.shortDaily)})을 날짜 수만큼 더했어요(3일이면 3일치). ` +
+      `공식은 주차대행 서비스요금 ${won(AIRPORT_OFFICIAL.valetFee)}(일반차량)에 실외는 장기주차장, 실내(공식 업체의 프리미엄 — 공항 단기주차장 보관)는 단기주차장 하루 최대 요금(${won(AIRPORT_OFFICIAL.longDaily)} · ${won(AIRPORT_OFFICIAL.shortDaily)})을 날짜 수만큼 더했어요(3일이면 3일치). ` +
       `입점 업체 금액은 1터미널에서 가장 낮은 곳 기준이고, 야간 할증은 빠져 있어요. 공항 요금은 ${dotDateLabel(AIRPORT_OFFICIAL.asOf)} 확인.`;
   }
   else if (kind === 'terminal') {
