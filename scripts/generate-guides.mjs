@@ -106,7 +106,7 @@ function seoBackScript() {
 
 /** 가이드 「내 일정으로 요금 보기」 상자 동작 (없어도 상자는 견적 페이지로 넘어간다) */
 function guideQuoteScript() {
-  return `<script src="/guide-quote.js?v=20261218a" defer></script>`;
+  return `<script src="/guide-quote.js?v=20261218b" defer></script>`;
 }
 
 function howToJsonLd(howTo, pageUrl) {
