@@ -522,13 +522,6 @@ export default function HomePage({
                 })}
               </div>
             ) : null}
-            {priced.length > 1 && listSort === 'recommended' ? (
-              <p className="-mt-1 mb-3 text-[13px] font-medium text-[#0f1a2e]/55">
-                {exposure
-                  ? '추천순은 에어픽 운영 점수와 본사 판단, 순환 노출로 정해요.'
-                  : '추천순은 업체를 돌아가며 보여드려요.'}
-              </p>
-            ) : null}
             {showPastLine && latestUsed ? (
               <button
                 type="button"
