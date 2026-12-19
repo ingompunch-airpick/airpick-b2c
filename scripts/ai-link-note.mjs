@@ -100,15 +100,15 @@ export function aiLinkNoteHtml({ asOf, terminal = 'T1', parking = 'indoor', part
     : '업체별 요금이';
   const partnerHint = partnerId
     ? ''
-    : ' 업체를 이미 골랐으면 끝에 <code>&amp;partner=업체ID</code>를 붙여요.';
+    : ' 업체를 이미 골랐으면 끝에 <code>&amp;partner=업체ID</code>를 붙입니다.';
   const quoteUrl = exampleQuoteUrl({ asOf, terminal, parking, partnerId });
   return `      <section class="section" id="ai-link">
         <h2>AI 비서에게 예약을 맡길 때</h2>
-        <p>아래 형식의 주소를 열면 터미널과 일정이 채워진 채로 ${esc(what)} 바로 보여요. 사람이 눌러도 똑같이 열려요.</p>
+        <p>아래 형식의 주소를 열면 터미널과 일정이 채워진 채로 ${esc(what)} 바로 보입니다. 사람이 눌러도 똑같이 열립니다.</p>
         <p style="overflow-wrap:anywhere"><code>${esc(url)}</code></p>
-        <p>요금만 글자로 먼저 확인하려면 같은 칸을 <code>/quote</code>에 붙여요. 화면을 조작하지 못하는 AI도 그 일정의 업체별 총액을 읽을 수 있어요.</p>
+        <p>요금만 글자로 먼저 확인하려면 같은 칸을 <code>/quote</code>에 붙입니다. 화면을 조작하지 못하는 AI도 그 일정의 업체별 총액을 읽을 수 있습니다.</p>
         <p style="overflow-wrap:anywhere"><code>${esc(quoteUrl)}</code></p>
-        <p class="muted">terminal은 T1·T2, parking은 indoor(실내)·outdoor(야외), in·out은 차를 맡기는 시각·찾는 시각(한국 시간)이에요. 날짜는 예시라 오늘 이후로 바꿔 넣어요.${partnerHint} 이름·연락처·차량번호는 주소에 넣지 않고 예약 화면에서 입력해요. <a href="/ai-booking/">AI 예약 안내 전체 보기</a></p>
+        <p class="muted">terminal은 T1·T2, parking은 indoor(실내)·outdoor(야외), in·out은 차를 맡기는 시각·찾는 시각(한국 시간)입니다. 날짜는 예시라 오늘 이후로 바꿔 넣습니다.${partnerHint} 이름·연락처·차량번호는 주소에 넣지 않고 예약 화면에서 입력합니다. <a href="/ai-booking/">AI 예약 안내 전체 보기</a></p>
       </section>`;
 }
 
