@@ -18,6 +18,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { isDesktopViewport, partnerPageHref } from '../data/partnerPages';
 import DateField from '../components/DateField';
 import HomeFaq from '../components/home/HomeFaq';
 import HomeBrandHero from '../components/home/HomeBrandHero';
@@ -545,6 +546,7 @@ export default function HomePage({
                     terminal={search.terminal}
                     stayDays={getParkingDayCount(search.departureDate, search.arrivalDate)}
                     onDetail={(company, price) => selectCompany(company, price, 'detail')}
+                    detailHref={(company) => partnerPageHref(company.id, search)}
                     onBook={(company, price) => selectCompany(company, price, 'book')}
                   />
                 </div>
@@ -559,6 +561,7 @@ export default function HomePage({
                       terminal={search.terminal}
                       stayDays={getParkingDayCount(search.departureDate, search.arrivalDate)}
                       onDetail={(company, price) => selectCompany(company, price, 'detail')}
+                    detailHref={(company) => partnerPageHref(company.id, search)}
                       onBook={(company, price) => selectCompany(company, price, 'book')}
                     />
                   </div>
@@ -574,6 +577,7 @@ export default function HomePage({
                 terminal={search.terminal}
                 stayDays={getParkingDayCount(search.departureDate, search.arrivalDate)}
                 onDetail={(company, price) => selectCompany(company, price, 'detail')}
+                    detailHref={(company) => partnerPageHref(company.id, search)}
                 onBook={(company, price) => selectCompany(company, price, 'book')}
               />
             )}
@@ -795,6 +799,7 @@ function PriceList({
   stayDays,
   onDetail,
   onBook,
+  detailHref,
   marks = {},
   reviews = {},
   recordBadgeId = null,
@@ -805,6 +810,8 @@ function PriceList({
   stayDays: number;
   onDetail: (company: Company, price: number) => void;
   onBook: (company: Company, price: number) => void;
+  /** 업체 페이지 주소(지금 검색 조건 포함). 페이지가 없는 업체는 null → 창만 연다 */
+  detailHref?: (company: Company) => string | null;
   marks?: Record<string, string>;
   reviews?: Record<string, CompanyReviewSnapshot>;
   /** 지난달 운영 점수 1등 (80점 이상) */
@@ -843,6 +850,7 @@ function PriceList({
           shouldShowInsuranceBadge(company) ? displayInsuranceLabel(company) : null;
         const coverageLimitText = displayCoverageLimitText(company);
         const stayLabel = formatStayPhrase(stayDays);
+        const detailLink = detailHref ? detailHref(company) : null;
         return (
           <article
             key={company.id}
@@ -991,13 +999,30 @@ function PriceList({
                       />
                     </div>
                     <div className="relative z-20 grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => onDetail(company, price)}
-                        className="rounded-xl bg-[#f4f5f7] py-3 text-[15px] font-bold text-[#0f1a2e] ring-1 ring-[#0f1a2e]/10 transition active:scale-[0.99]"
-                      >
-                        자세히
-                      </button>
+                      {detailLink ? (
+                        // PC: 새 탭에서 업체 페이지(고른 날짜 포함) — 홈 목록은 그대로 둔다. 폰: 지금처럼 창
+                        <a
+                          href={detailLink}
+                          target="_blank"
+                          rel="noopener"
+                          onClick={(e) => {
+                            if (isDesktopViewport()) return;
+                            e.preventDefault();
+                            onDetail(company, price);
+                          }}
+                          className="rounded-xl bg-[#f4f5f7] py-3 text-center text-[15px] font-bold text-[#0f1a2e] ring-1 ring-[#0f1a2e]/10 transition active:scale-[0.99]"
+                        >
+                          자세히
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onDetail(company, price)}
+                          className="rounded-xl bg-[#f4f5f7] py-3 text-[15px] font-bold text-[#0f1a2e] ring-1 ring-[#0f1a2e]/10 transition active:scale-[0.99]"
+                        >
+                          자세히
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => onBook(company, price)}
