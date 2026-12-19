@@ -856,7 +856,8 @@ function buildProfiles(companies: Company[], startYmd: string, asOf: string) {
       .map((u) => str(u))
       // 실제 업체 사진만 (스톡 사진 등 외부 이미지는 빼기)
       .filter((u) => u.startsWith('https://firebasestorage.googleapis.com/'))
-      .slice(0, 3);
+      // 업체 페이지 사진 모음: 큰 사진 1장 + 작은 사진 4장 (12-19)
+      .slice(0, 5);
     return {
       id: c.id,
       name: displayCompanyName(c.name),
