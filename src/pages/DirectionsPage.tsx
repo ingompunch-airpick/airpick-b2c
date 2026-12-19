@@ -189,7 +189,7 @@ function HubPage() {
             {HANDOFF_PAGE.curb.choiceLabel}
           </p>
           <p className="mt-1 text-[13px] font-semibold leading-snug text-stone-500">
-            출국장 3층에서 기사님을 만납니다.
+            터미널 3층에서 기사님을 만납니다. 정확한 위치는 기사님이 연락드립니다.
           </p>
         </a>
       </div>

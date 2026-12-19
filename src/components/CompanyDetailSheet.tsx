@@ -31,7 +31,6 @@ import {
   findParkingProduct,
   handoffSearchForCompany,
   keyHandoverLine,
-  valetHandoffBadge,
   valetHandoffTitle,
 } from '../utils/parkingProducts';
 import { getParkingDayCount, getPriceBreakdown } from '../utils/pricing';
@@ -276,7 +275,7 @@ function PriceBreakdownCard({
     },
     { label: '2터미널 할증', won: b.t2Surcharge },
     { label: '혼잡 시간 할증', won: b.peakSurcharge },
-    { label: '출국장 인계비', won: b.valetFee },
+    { label: '터미널 인계비', won: b.valetFee },
     { label: '단기주차장 입고 추가요금', won: b.dropFee },
   ];
   const sum = rows.reduce((acc, r) => acc + r.won, 0);
@@ -502,19 +501,7 @@ export default function CompanyDetailSheet({
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 lg:px-6 lg:py-5">
           <section className="rounded-2xl bg-sky-bg p-4 ring-1 ring-sky-border/60">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[13px] font-bold text-brand">이 상품</p>
-              <span
-                className={cn(
-                  'rounded-full px-2.5 py-0.5 text-[12px] font-bold',
-                  meetHandoff
-                    ? 'bg-emerald-100 text-emerald-700'
-                    : 'bg-amber-100 text-amber-800'
-                )}
-              >
-                {valetHandoffBadge(meetHandoff)}
-              </span>
-            </div>
+            <p className="text-[13px] font-bold text-brand">이 상품</p>
             <ul className="mt-3 space-y-2.5">
               <FactIconRow icon={Car} title={transferTitle} detail={pin.detail} />
               {keyTitle ? <FactIconRow icon={KeyRound} title={keyTitle} /> : null}

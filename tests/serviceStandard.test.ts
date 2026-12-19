@@ -17,7 +17,7 @@ test('기준표: 정해 둔 문항만, 고른 값은 손님 말로, 메모는 �
   });
   assert.ok(view);
   assert.deepEqual(view!.how.map((r) => r.key), ['handoff', 'meetT1']);
-  assert.deepEqual(view!.how[0].choices, ['출국장 앞에서 기사에게 인계', '단기주차장에 직접 주차(비대면)']);
+  assert.deepEqual(view!.how[0].choices, ['터미널에서 기사에게 인계', '단기주차장에 직접 주차(비대면)']);
   assert.equal(view!.how[0].text, '새벽엔 드랍오프만');
   assert.deepEqual(view!.car.map((r) => r.text), ['캠핑카']);
   assert.equal(view!.caution?.text, '하이패스 카드는 빼 주세요');

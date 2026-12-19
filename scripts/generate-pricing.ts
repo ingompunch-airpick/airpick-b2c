@@ -552,7 +552,7 @@ ${jsonLdForScript(pricingJsonLd({ asOf, startYmd, companies, cells }))}
             </div>
             <div>
               <dt>포함</dt>
-              <dd>터미널(T1/T2) · 실내/야외(업체 지원 범위) · 주간 입출고(심야 할증 없음) · 출국장 인계비·단기주차장 입고 추가요금(앱 목록과 같은 기준)</dd>
+              <dd>터미널(T1/T2) · 실내/야외(업체 지원 범위) · 주간 입출고(심야 할증 없음) · 터미널 인계비·단기주차장 입고 추가요금(앱 목록과 같은 기준)</dd>
             </div>
             <div>
               <dt>주의</dt>

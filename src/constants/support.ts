@@ -131,21 +131,21 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       },
       {
         id: 'curbside',
-        question: 'Curbside는 무엇인가요?',
-        shortAnswer: '출국장에서 기사에게 차를 넘기는 주차대행입니다.',
-        answer: '홈에서 실내를 고르면 Curbside 업체만 나옵니다. 출국장에서 키를 맡깁니다.',
+        question: '터미널에서 인계는 무엇인가요?',
+        shortAnswer: '터미널에서 기사에게 차를 넘기는 주차대행입니다.',
+        answer: '홈에서 실내를 고르면 터미널에서 인계하는 업체만 나옵니다. 터미널에서 키를 맡깁니다.',
       },
       {
         id: 'drop-off',
-        question: 'Drop-off는 무엇인가요?',
+        question: '단기주차장 입고는 무엇인가요?',
         shortAnswer: '단기주차장에 차를 세우고 키를 맡기는 주차대행입니다.',
-        answer: '야외를 고르면 Curbside와 함께 비교됩니다. 실내를 고르면 Curbside만 나옵니다.',
+        answer: '야외를 고르면 터미널에서 인계하는 업체와 함께 비교됩니다. 실내를 고르면 터미널에서 인계하는 업체만 나옵니다.',
       },
       {
         id: 'indoor-outdoor',
         question: '실내와 야외는 어떻게 다른가요?',
-        shortAnswer: '실내는 출국장에서 인계하는 Curbside만 나옵니다.',
-        answer: '야외는 출국장 인계(Curbside)와 단기주차장 입고(Drop-off)가 함께 나옵니다.',
+        shortAnswer: '실내는 터미널에서 인계하는 업체만 나옵니다.',
+        answer: '야외는 터미널에서 인계와 단기주차장 입고가 함께 나옵니다.',
       },
       {
         id: 'terminal',
@@ -157,8 +157,8 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       {
         id: 'keys',
         question: '차 키는 맡기나요?',
-        shortAnswer: '네. Curbside와 Drop-off 모두 키를 맡깁니다.',
-        answer: 'Curbside는 출국장에서, Drop-off는 단기주차장에서 맡깁니다.',
+        shortAnswer: '네. 터미널에서 인계와 단기주차장 입고 모두 키를 맡깁니다.',
+        answer: '터미널에서 인계는 터미널에서, 단기주차장 입고는 단기주차장에서 맡깁니다.',
       },
       {
         id: 'guest-book',

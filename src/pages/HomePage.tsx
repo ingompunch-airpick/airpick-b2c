@@ -52,7 +52,6 @@ import {
   handoffSearchForCompany,
   keyHandoverLine,
   parkingProductFacts,
-  valetHandoffBadge,
   valetHandoffTitle,
 } from '../utils/parkingProducts';
 import { getParkingDayCount } from '../utils/pricing';
@@ -843,7 +842,6 @@ function PriceList({
         const insuranceLabel =
           shouldShowInsuranceBadge(company) ? displayInsuranceLabel(company) : null;
         const coverageLimitText = displayCoverageLimitText(company);
-        const handoffBadge = valetHandoffBadge(meetHandoff);
         const stayLabel = formatStayPhrase(stayDays);
         return (
           <article
@@ -899,16 +897,6 @@ function PriceList({
                   ) : null}
                 </div>
                 <div className="relative z-20 flex shrink-0 items-center gap-1.5 pt-0.5">
-                  <span
-                    className={cn(
-                      'rounded-full px-2.5 py-0.5 text-[12px] font-bold shadow-sm',
-                      meetHandoff
-                        ? 'bg-emerald-100 text-emerald-700'
-                        : 'bg-amber-100 text-amber-800'
-                    )}
-                  >
-                    {handoffBadge}
-                  </span>
                   {marks[company.id] ? (
                     <span className="rounded-full bg-[#F3E6C4] px-2.5 py-0.5 text-[12px] font-bold text-[#0f1a2e] shadow-sm">
                       {marks[company.id]}
