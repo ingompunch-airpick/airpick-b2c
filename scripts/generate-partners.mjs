@@ -241,102 +241,6 @@ function verificationSectionHtml(p) {
       </section>`;
 }
 
-/** PC·폰 업체 페이지 (12-19, docs/work/partner-page-desktop-plan.md) — 사진 모음. 큰 사진 1장 + 작은 사진 최대 4장 */
-function galleryHtml(p, name) {
-  const photos = [
-    ...new Set(
-      [...(Array.isArray(p.images) ? p.images : []), p.imageUrl]
-        .map((u) => String(u || '').trim())
-        .filter(Boolean)
-    ),
-  ].slice(0, 5);
-  if (!photos.length) return '';
-  const alt = p.imageAlt || `${name} 주차장`;
-  const items = photos
-    .map(
-      (u, i) =>
-        `<li${i === 0 ? ' class="main"' : ''}><img src="${esc(u)}" alt="${esc(i === 0 ? alt : `${name} 주차장 사진 ${i + 1}`)}" width="${i === 0 ? 800 : 400}" height="${i === 0 ? 600 : 300}"${i === 0 ? '' : ' loading="lazy"'} decoding="async" /></li>`
-    )
-    .join('');
-  return `<ul class="p-gallery" data-count="${photos.length}" aria-label="${esc(name)} 주차장 사진">${items}</ul>`;
-}
-
-/** 메뉴줄 — 스크롤하면 위에 붙는다. 있는 섹션만 */
-function tabsHtml({ hasPricing, hasFaq }) {
-  const tabs = [
-    hasPricing ? ['#pricing', '요금'] : null,
-    ['#verified', '보험·확인'],
-    ['#cancel', '취소'],
-    hasFaq ? ['#faq', 'FAQ'] : null,
-    ['#reviews', '후기'],
-  ].filter(Boolean);
-  return `<nav class="p-tabs" aria-label="이 페이지 안 바로가기">
-        ${tabs.map(([href, label]) => `<a href="${href}">${esc(label)}</a>`).join('')}
-        <a class="p-tabs-book" href="#book">내 일정 요금</a>
-      </nav>`;
-}
-
-function selectOption(value, label, selected) {
-  return `<option value="${esc(value)}"${selected ? ' selected' : ''}>${esc(label)}</option>`;
-}
-
-/**
- * 예약 상자 — PC 오른쪽에 따라오고, 폰에서는 사진 아래.
- * 스크립트(public/partner-book.js)가 없으면 보통 양식으로 예약 화면(/)에 같은 칸을 넘긴다.
- */
-function bookBoxHtml(p, { id, name, fromText, cancelHours, verified, reviewBundle }) {
-  const indoor = p.supportsIndoor !== false;
-  const outdoor = p.supportsOutdoor !== false;
-  const parkingOptions =
-    indoor && outdoor
-      ? selectOption('', '실내·야외 모두', true) + selectOption('indoor', '실내', false) + selectOption('outdoor', '야외', false)
-      : indoor
-        ? selectOption('indoor', '실내', true)
-        : selectOption('outdoor', '야외', true);
-  const trust = [];
-  if (verified) trust.push(verified);
-  if (reviewBundle && Number(reviewBundle.reviewCount) > 0) {
-    trust.push(`후기 ${Number(reviewBundle.averageRating).toFixed(1)}점 · ${Number(reviewBundle.reviewCount)}건`);
-  }
-  return `<aside class="p-book" id="book" aria-labelledby="book-title" data-partner="${esc(id)}" data-free-hours="${Number(cancelHours)}">
-          <div class="p-book-card">
-            <p class="p-book-title" id="book-title">내 일정으로 요금 보기</p>
-            ${fromText ? `<p class="p-book-from">${esc(fromText)}</p>` : ''}
-            <form class="p-book-form" action="/" method="get" data-partner-book novalidate>
-              <input type="hidden" name="partner" value="${esc(id)}" />
-              <input type="hidden" name="src" value="partner_page" />
-              <div class="quote-grid">
-                <label>터미널
-                  <select name="terminal">${selectOption('T1', '1터미널', true)}${selectOption('T2', '2터미널', false)}</select>
-                </label>
-                <label>주차장
-                  <select name="parking">${parkingOptions}</select>
-                </label>
-                <label class="wide">맡기는 때
-                  <input type="datetime-local" name="in" step="600" required />
-                </label>
-                <label class="wide">찾는 때
-                  <input type="datetime-local" name="out" step="600" required />
-                </label>
-              </div>
-              <button type="submit" class="cta quote-submit">요금 보기</button>
-              <p class="quote-error" role="alert" hidden></p>
-            </form>
-            <div class="p-book-result" aria-live="polite"></div>
-            <p class="p-book-note">맡기기 ${Number(cancelHours)}시간 전까지 무료 취소 · 요금은 현장 결제</p>
-          </div>
-          ${
-            trust.length
-              ? `<div class="p-book-trust">
-            <p><strong>${esc(name)}</strong></p>
-            ${trust.map((t) => `<p>${esc(t)}</p>`).join('')}
-            <a href="/partners/#compare">다른 업체와 비교</a>
-          </div>`
-              : ''
-          }
-        </aside>`;
-}
-
 function cancelSectionHtml(p) {
   const c = p.cancel || { freeHours: 24, lateRefundPercent: 50 };
   return `
@@ -669,27 +573,9 @@ function renderPartner(p, reviewsByCompany, meta = {}) {
     ? `<p class="note">이 페이지는 공개용 초안이에요. 입점 정보가 바뀌면 바로 반영됩니다.</p>`
     : '';
 
-  // 사진은 첫 화면 사진 모음으로 옮겼다 (12-19). 「한눈에 보기」 안에는 넣지 않는다.
-  const galleryBlock = galleryHtml(p, name);
-  const cancelHours = Number((p.cancel || {}).freeHours ?? 24);
-  const minDays = Array.isArray(p.examples) && p.examples.length ? Math.min(...p.examples.map((x) => x.days)) : null;
-  const fromText = firstExample ? `${STAY_LABEL[minDays] || `${minDays}일`} ${won(firstExample)}부터` : '';
-  const v = p.verification || {};
-  const verifiedText = p.insuranceExpired
-    ? ''
-    : v.insurance
-      ? `에어픽 보험 확인 · ${dotDate(v.insurance)}`
-      : p.insurance
-        ? '입점 보험 서류 확인'
-        : '';
-  const bookBox = bookBoxHtml(p, {
-    id,
-    name,
-    fromText,
-    cancelHours,
-    verified: verifiedText,
-    reviewBundle,
-  });
+  const imageHtml = photo
+    ? `<p><img src="${esc(photo)}" alt="${esc(p.imageAlt || name + ' 주차장')}" width="800" height="450" style="max-width:100%;height:auto;border-radius:1rem" loading="lazy" /></p>`
+    : '';
 
   const localBusiness = {
     '@type': 'LocalBusiness',
@@ -839,13 +725,13 @@ function renderPartner(p, reviewsByCompany, meta = {}) {
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" />
-    <link rel="stylesheet" href="/seo.css?v=20261219a" />
+    <link rel="stylesheet" href="/seo.css?v=20261201a" />
     <script type="application/ld+json">
 ${JSON.stringify(graph, null, 2)}
     </script>
   </head>
-  <body class="partner-page">
-    <div class="wrap wrap-wide">
+  <body>
+    <div class="wrap">
       ${pageChrome(h1)}
 
       <header class="hero">
@@ -862,14 +748,9 @@ ${JSON.stringify(graph, null, 2)}
         <a class="cta secondary" href="/partners/#compare">다른 업체와 비교</a>
       </header>
 
-      ${galleryBlock}
-      ${tabsHtml({ hasPricing: Array.isArray(p.examples) && p.examples.length > 0, hasFaq: faqs.length > 0 })}
-
-      <div class="p-layout">
-        ${bookBox}
-        <div class="p-main">
       <section class="section">
         <h2>한눈에 보기</h2>
+        ${imageHtml}
         <table>
           <tbody>
             <tr>
@@ -945,14 +826,11 @@ ${aiLinkNote}
           <li><a href="/faq/">자주 묻는 질문</a></li>
         </ul>
       </section>
-        </div>
-      </div>
 
       <p class="footer-note">현장 입고·출고·차량 문의는 예약하신 업체로, 앱·예약 조회는 에어픽 고객센터로 문의해 주세요.</p>
 ${LEGAL_SITE_FOOTER_HTML}
     </div>
     ${seoBackScript()}
-    <script src="/partner-book.js?v=20261219a" defer></script>
   </body>
 </html>
 `;
