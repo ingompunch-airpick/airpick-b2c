@@ -162,7 +162,7 @@ function pricingSectionHtml(p, meta) {
     h.curbT1 ? `1터미널 +${won(h.curbT1)}` : '',
     h.curbT2 ? `2터미널 +${won(h.curbT2)}` : '',
   ].filter(Boolean);
-  if (curbBits.length) notes.push(`출국장 인계비: ${curbBits.join(' · ')} (위 표에 포함)`);
+  if (curbBits.length) notes.push(`터미널 인계비: ${curbBits.join(' · ')} (위 표에 포함)`);
   const dropBits = [
     h.dropT1 ? `1터미널 +${won(h.dropT1)}` : '',
     h.dropT2 ? `2터미널 +${won(h.dropT2)}` : '',
