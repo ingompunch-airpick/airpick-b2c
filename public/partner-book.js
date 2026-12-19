@@ -1,7 +1,8 @@
 /**
- * 업체 페이지 「내 일정으로 요금 보기」 예약 상자 (2026-12-19, docs/work/partner-page-desktop-plan.md)
+ * 업체 페이지 일정 줄 + 예약 카드 (2026-12-19, 12-20 시안 맞춤 — docs/work/partner-page-match-mockup-plan.md)
  *
- * - 주소에 terminal·parking·in·out 이 있으면 상자를 채우고 바로 이 업체 총액을 계산한다.
+ * - 머리줄 아래 일정 줄(양식)에서 터미널·보관·맡기는 시각·찾는 시각을 고르면, 오른쪽 예약 카드와 메뉴줄에 이 업체 총액이 나온다.
+ * - 주소에 terminal·parking·in·out 이 있으면 일정 줄을 채우고 바로 계산한다 (홈 「자세히」에서 넘어올 때).
  * - 같은 사이트의 /api/quote 에 partner=이 업체 를 붙여 부른다. 요금 계산은 서버가 하고 여기서는 보여 주기만.
  * - 이 파일이 안 돌거나 불러오기가 실패하면 보통 양식처럼 예약 화면(/)으로 같은 칸을 넘긴다.
  * - 화면에 넣는 글자는 모두 textContent. 이름·연락처·차량번호는 받지 않는다.
@@ -95,6 +96,13 @@
     return { row: null, soldOut: false };
   }
 
+  /** 견적의 날 수 → 홈과 같은 말 (4일 → 3박 4일, 1일 → 당일) */
+  function stayLabel(days) {
+    var d = Number(days);
+    if (!(d >= 1) || d !== Math.floor(d)) return '';
+    return d === 1 ? '당일' : d - 1 + '박 ' + d + '일';
+  }
+
   var core = {
     toValue: toValue,
     fromValue: fromValue,
@@ -102,19 +110,26 @@
     freeCancelLine: freeCancelLine,
     checkStay: checkStay,
     pickRow: pickRow,
+    stayLabel: stayLabel,
   };
   root.AirpickPartnerBook = core;
 
   if (typeof document === 'undefined') return;
 
   var box = document.getElementById('book');
-  var form = box ? box.querySelector('form[data-partner-book]') : null;
-  if (!form || !window.fetch || !window.URLSearchParams) return;
+  var form = document.querySelector('form[data-partner-book]');
+  if (!box || !form || !window.fetch || !window.URLSearchParams) return;
 
   var partnerId = box.getAttribute('data-partner') || '';
   var freeHours = Number(box.getAttribute('data-free-hours') || 24);
   var result = box.querySelector('.p-book-result');
-  var fromLine = box.querySelector('.p-book-from');
+  var goLink = box.querySelector('.p-book-go');
+  var changeLink = box.querySelector('.p-book-change');
+  var tabsTotal = document.querySelector('.p-tabs-total');
+  var datesWrap = document.getElementById('dates');
+  var sumBtn = datesWrap ? datesWrap.querySelector('.p-dates-sum') : null;
+  var sumText = sumBtn ? sumBtn.querySelector('b') : null;
+  var noteEl = form.querySelector('.p-dates-note');
   var errorEl = form.querySelector('.quote-error');
   var button = form.querySelector('.quote-submit');
   var els = form.elements;
@@ -149,6 +164,7 @@
   if (!inEl.value) inEl.value = toValue(today0 + DAY + 10 * HOUR);
   if (!outEl.value) outEl.value = toValue(fromValue(inEl.value) + 3 * DAY);
   outEl.min = inEl.value;
+  if (fromUrl && noteEl) noteEl.textContent = '홈에서 넣은 일정이 그대로 넘어왔어요';
 
   // 맡기는 때를 바꾸면 찾는 때도 같은 기간만큼 따라 움직인다 (직접 고친 뒤에는 그대로)
   var outTouched = fromUrl;
@@ -166,10 +182,52 @@
     lastIn = next;
   });
 
+  // ── 폰: 일정 줄을 한 줄 요약으로 접어 두고 「바꾸기」로 편다 (PC는 늘 펼쳐 있음 — seo.css)
+  function selectedText(name) {
+    var sel = els[name];
+    if (!sel || !sel.options || sel.selectedIndex < 0) return '';
+    return sel.options[sel.selectedIndex].text;
+  }
+  function updateSummary() {
+    if (!sumText) return;
+    sumText.textContent =
+      [selectedText('terminal'), selectedText('parking')].filter(Boolean).join(' · ') +
+      ' · ' + shortLabel(inEl.value) + ' → ' + shortLabel(outEl.value);
+  }
+  function collapse(on) {
+    if (!datesWrap || !sumBtn) return;
+    if (on) datesWrap.classList.add('is-collapsed');
+    else datesWrap.classList.remove('is-collapsed');
+    sumBtn.setAttribute('aria-expanded', on ? 'false' : 'true');
+  }
+  if (sumBtn && datesWrap) {
+    sumBtn.hidden = false;
+    updateSummary();
+    collapse(true);
+    sumBtn.addEventListener('click', function () {
+      collapse(!datesWrap.classList.contains('is-collapsed'));
+    });
+  }
+  if (changeLink && datesWrap) {
+    changeLink.addEventListener('click', function (e) {
+      e.preventDefault();
+      collapse(false);
+      try {
+        datesWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (_) {
+        datesWrap.scrollIntoView();
+      }
+      try {
+        inEl.focus({ preventScroll: true });
+      } catch (_) {}
+    });
+  }
+
   function showError(msg) {
     if (!errorEl) return;
     errorEl.textContent = msg;
     errorEl.hidden = !msg;
+    if (msg) collapse(false);
   }
 
   function params() {
@@ -200,14 +258,14 @@
     return '/?' + b.toString();
   }
 
-  /** 첫 화면·아래·폰 하단 고정 「예약하기」도 같은 날짜로 */
+  /** 예약 카드·메뉴줄·아래·폰 하단 고정 「예약하기」를 모두 같은 날짜로 */
   function retargetBookLinks(href) {
     var prefix = '/?partner=' + encodeURIComponent(partnerId);
     var links = document.querySelectorAll('a[href]');
     for (var i = 0; i < links.length; i++) {
       var h = links[i].getAttribute('href') || '';
       var mine = links[i].getAttribute('data-book-link') === '1' || h.indexOf(prefix) === 0;
-      if (!mine || box.contains(links[i])) continue;
+      if (!mine || links[i] === goLink) continue;
       // 한 번 바꾼 링크는 표시해 두고 다음 계산 때도 다시 바꾼다
       links[i].setAttribute('data-book-link', '1');
       links[i].setAttribute('href', href);
@@ -221,41 +279,62 @@
     return node;
   }
 
+  function setGo(label, href, alt) {
+    if (!goLink) return;
+    goLink.textContent = label;
+    goLink.setAttribute('href', href);
+    if (alt) goLink.classList.add('is-alt');
+    else goLink.classList.remove('is-alt');
+  }
+
+  function setTabsTotal(prefix, amount) {
+    if (!tabsTotal) return;
+    tabsTotal.textContent = prefix || '';
+    if (amount) tabsTotal.appendChild(el('strong', '', amount));
+  }
+
+  var LOT = { indoor: '실내', outdoor: '야외' };
+
   function render(data, q) {
     result.textContent = '';
     var picked = pickRow(data, partnerId, q.get('terminal'), q.get('parking'));
     var query = (data && data.query) || {};
-    var days = query.days ? ' · ' + query.days + '일 요금' : '';
-    result.appendChild(el('p', 'p-book-period', shortLabel(q.get('in')) + ' → ' + shortLabel(q.get('out')) + days));
+    var stay = stayLabel(query.days);
+    var period = shortLabel(q.get('in')) + ' → ' + shortLabel(q.get('out'));
+    updateSummary();
+    button.textContent = '요금 다시 계산';
 
     if (!picked.row) {
+      result.appendChild(el('p', 'p-book-cond', stay ? stay + ' · ' + period : period));
       result.appendChild(
         el(
           'p',
           'p-book-empty',
           picked.soldOut
-            ? '이 일정은 만차예요. 날짜·시각이나 주차장을 바꿔 보시거나 다른 업체와 비교해 보세요.'
-            : '이 일정·주차장으로는 예약을 받지 않아요. 조건을 바꿔 보세요.'
+            ? '이 일정은 만차예요. 날짜·시각이나 보관을 바꿔 보시거나 다른 업체와 비교해 보세요.'
+            : '이 일정·보관으로는 예약을 받지 않아요. 조건을 바꿔 보세요.'
         )
       );
-      var cmp = el('a', 'cta secondary', '이 일정으로 다른 업체 비교');
-      cmp.href = '/?' + q.toString();
-      result.appendChild(cmp);
-      if (fromLine) fromLine.hidden = false;
+      setGo('이 일정으로 다른 업체 비교', '/?' + q.toString(), true);
+      setTabsTotal('', '');
+      collapse(false);
       return;
     }
 
     var row = picked.row;
-    if (fromLine) fromLine.hidden = true;
+    var terminal = row.terminal || q.get('terminal');
+    var cond = [terminal === 'T2' ? '2터미널' : '1터미널', LOT[row.parking] || '', stay].filter(Boolean).join(' · ');
+    result.appendChild(el('p', 'p-book-cond', cond));
+    result.appendChild(el('p', 'p-book-period', period));
     result.appendChild(el('p', 'p-book-total', won(row.total)));
-    result.appendChild(el('p', 'p-book-sub', '총액 · 야간·터미널 추가요금 포함 · 요금은 현장 결제'));
+    result.appendChild(el('p', 'p-book-sub', '총액 · 야간·터미널 추가요금 포함'));
     var cancel = freeCancelLine(q.get('in'), freeHours, kstNow());
     if (cancel) result.appendChild(el('p', 'p-book-cancel', cancel));
     var href = row.bookingUrl ? samePath(row.bookingUrl) : bookingHref(q);
-    var book = el('a', 'cta p-book-go', '이 일정으로 예약하기');
-    book.href = href;
-    result.appendChild(book);
+    setGo('예약하기', href, false);
+    setTabsTotal((stay ? stay + ' ' : '') + '총액 ', won(row.total));
     retargetBookLinks(href);
+    collapse(true);
 
     // 주소를 지금 일정으로 — 새로고침·공유해도 같은 화면
     try {
@@ -268,7 +347,7 @@
   }
 
   var busy = false;
-  function run(scroll) {
+  function run(byUser) {
     if (busy) return;
     var msg = checkStay(inEl.value, outEl.value, kstNow());
     showError(msg);
@@ -281,7 +360,7 @@
     function done() {
       busy = false;
       button.removeAttribute('aria-busy');
-      button.textContent = label;
+      if (button.textContent === '요금 확인 중…') button.textContent = label;
     }
     var api = new URLSearchParams(q.toString());
     api.set('partner', partnerId);
@@ -292,24 +371,22 @@
         });
       })
       .then(function (r) {
-        done();
         if (!r.ok) {
+          done();
           showError((r.data && r.data.message) || '요금을 불러오지 못했어요. 날짜를 다시 확인해 주세요.');
           return;
         }
         render(r.data, q);
-        if (scroll) {
-          try {
-            result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-          } catch (_) {}
-        }
+        done();
       })
       .catch(function () {
         // 불러오기 실패 → 예약 화면으로 같은 칸을 넘긴다
         done();
-        retargetBookLinks(bookingHref(q));
-        if (scroll) form.submit();
-        else showError('요금을 불러오지 못했어요. 「요금 보기」를 누르면 예약 화면에서 확인돼요.');
+        var href = bookingHref(q);
+        setGo('예약하기', href, false);
+        retargetBookLinks(href);
+        if (byUser) form.submit();
+        else showError('요금을 불러오지 못했어요. 「요금 계산」을 누르면 예약 화면에서 확인돼요.');
       });
   }
 
@@ -319,7 +396,35 @@
   });
 
   if (fromUrl) {
-    retargetBookLinks(bookingHref(params()));
+    var first = bookingHref(params());
+    setGo('예약하기', first, false);
+    retargetBookLinks(first);
     run(false);
+  }
+
+  // ── 메뉴줄: 지금 보고 있는 칸에 밑줄
+  var tabLinks = document.querySelectorAll('.p-tabs-links a[href^="#"]');
+  if (tabLinks.length && 'IntersectionObserver' in window) {
+    var seen = {};
+    var watcher = new IntersectionObserver(
+      function (entries) {
+        for (var i = 0; i < entries.length; i++) seen[entries[i].target.id] = entries[i].isIntersecting;
+        var current = '';
+        for (var k = 0; k < tabLinks.length; k++) {
+          var id = tabLinks[k].getAttribute('href').slice(1);
+          if (seen[id] && !current) current = id;
+        }
+        for (var m = 0; m < tabLinks.length; m++) {
+          var on = current && tabLinks[m].getAttribute('href') === '#' + current;
+          if (on) tabLinks[m].setAttribute('aria-current', 'true');
+          else tabLinks[m].removeAttribute('aria-current');
+        }
+      },
+      { rootMargin: '-90px 0px -55% 0px' }
+    );
+    for (var n = 0; n < tabLinks.length; n++) {
+      var target = document.getElementById(tabLinks[n].getAttribute('href').slice(1));
+      if (target) watcher.observe(target);
+    }
   }
 })(typeof window !== 'undefined' ? window : globalThis);

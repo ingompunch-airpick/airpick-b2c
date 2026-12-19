@@ -15,6 +15,7 @@ type Core = {
     terminal: string | null,
     parking: string | null
   ): { row: { total: number; parking: string } | null; soldOut: boolean };
+  stayLabel(days: unknown): string;
 };
 
 const code = readFileSync(new URL('../public/partner-book.js', import.meta.url), 'utf8');
@@ -75,4 +76,12 @@ test('결과에 없으면 row 없음, 만차도 아님', () => {
 
 test('한국 시각 값은 왕복해도 같다', () => {
   assert.equal(core.toValue(core.fromValue('2026-12-26T10:00')), '2026-12-26T10:00');
+});
+
+test('숙박 표기: 날 수를 홈과 같은 말로', () => {
+  assert.equal(core.stayLabel(4), '3박 4일');
+  assert.equal(core.stayLabel(2), '1박 2일');
+  assert.equal(core.stayLabel(1), '당일');
+  assert.equal(core.stayLabel(0), '');
+  assert.equal(core.stayLabel(undefined), '');
 });

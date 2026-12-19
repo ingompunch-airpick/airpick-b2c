@@ -117,18 +117,51 @@ function partnerFactRows(p) {
   return rows;
 }
 
-/** 첫 화면 요약 칩 — 손님이 가장 먼저 보는 것만 (보관·터미널·당일·취소·후기) */
-function heroFactChips(p, reviewBundle) {
-  const chips = [lotLabel(p) + ' 보관', terminalsLabel(p)];
-  if (p.sameDayBlocked === true) chips.push('당일 예약 안 받음');
-  else if (Number(p.bookingLeadHours) > 0) chips.push(`당일 ${Number(p.bookingLeadHours)}시간 전 마감`);
-  else if (p.sameDayBlocked === false) chips.push('당일 예약 가능');
-  const c = p.cancel || { freeHours: 24 };
-  chips.push(`${Number(c.freeHours)}시간 전까지 무료 취소`);
+/** 제목 아래 한 줄 — ★ 5.0 · 실후기 55건 · 1터미널 · 2터미널 · 실내 · 야외 · 운영 24시간 (있는 값만) */
+function headSubHtml(p, reviewBundle) {
+  const bits = [];
   if (reviewBundle && Number(reviewBundle.reviewCount) > 0) {
-    chips.push(`후기 ${Number(reviewBundle.averageRating).toFixed(1)}점 · ${Number(reviewBundle.reviewCount)}건`);
+    bits.push(`<strong>★ ${Number(reviewBundle.averageRating).toFixed(1)}</strong>`);
+    bits.push(`실후기 ${Number(reviewBundle.reviewCount)}건`);
   }
-  return `<ul class="fact-chips">${chips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`;
+  bits.push(esc(terminalsLabel(p)));
+  bits.push(`${esc(lotLabel(p))} 보관`);
+  const operating = uniqueProductValues(p, 'operating');
+  if (operating.length === 1) bits.push(esc(operating[0]));
+  return `<p class="p-head-sub">${bits.join(' · ')}</p>`;
+}
+
+/** 제목 옆 확인 뱃지 — 에어픽이 직접 본 항목만 (확인 날짜가 있는 것). 없으면 만들지 않는다 */
+function headBadgesHtml(p) {
+  const v = p.verification || {};
+  const md = (ymd) => (/^\d{4}-\d{2}-\d{2}$/.test(String(ymd || '')) ? `${String(ymd).slice(5, 7)}.${String(ymd).slice(8, 10)}` : '');
+  const badges = [];
+  if (!p.insuranceExpired && v.insurance) badges.push([`에어픽 확인 · 보험 ${md(v.insurance)}`.trim(), false]);
+  else if (!p.insuranceExpired && p.insurance) badges.push(['입점 보험 서류 확인', false]);
+  if (v.business) badges.push(['사업자 확인', false]);
+  if (v.parking) badges.push(['주차장 현장 확인', false]);
+  if (v.cctv) badges.push(['CCTV 확인', false]);
+  if ((p.products || []).some((x) => x && x.ev)) badges.push(['전기차 충전', true]);
+  if (!badges.length) return '';
+  return `<ul class="p-badges">${badges.map(([t, plain]) => `<li${plain ? ' class="plain"' : ''}>${esc(t)}</li>`).join('')}</ul>`;
+}
+
+/** 「한눈에 보기」 맨 위 타일 3개 — 맡기는 방식·당일 예약·심야 할증 (값이 있는 것만, 짧게) */
+function summaryTilesHtml(p) {
+  const tiles = [];
+  const handoff = uniqueProductValues(p, 'handoffLine');
+  if (handoff.length) tiles.push(['맡기는 방식', handoff.join(' · ')]);
+  if (p.sameDayBlocked === true) tiles.push(['당일 예약', '받지 않아요']);
+  else if (Number(p.bookingLeadHours) > 0) tiles.push(['당일 예약', `${Number(p.bookingLeadHours)}시간 전 마감`]);
+  else if (p.sameDayBlocked === false) tiles.push(['당일 예약', '받아요']);
+  if (p.night) tiles.push(['심야 할증', `${p.night.start}~${p.night.end} +${won(p.night.price)}`]);
+  const c = p.cancel || { freeHours: 24 };
+  if (tiles.length < 3) tiles.push(['무료 취소', `맡기기 ${Number(c.freeHours)}시간 전까지`]);
+  if (!tiles.length) return '';
+  return `<ul class="p-tiles">${tiles
+    .slice(0, 3)
+    .map(([k, v]) => `<li><span>${esc(k)}</span><strong>${esc(v)}</strong></li>`)
+    .join('')}</ul>`;
 }
 
 /** 요금 예시 표 — 앱과 같은 계산(npm run pricing). 기준일·출발 시각을 같이 적는다 */
@@ -261,19 +294,40 @@ function galleryHtml(p, name) {
   return `<ul class="p-gallery" data-count="${photos.length}" aria-label="${esc(name)} 주차장 사진">${items}</ul>`;
 }
 
-/** 메뉴줄 — 스크롤하면 위에 붙는다. 있는 섹션만 */
-function tabsHtml({ hasPricing, hasFaq }) {
+/** 메뉴줄 — 스크롤하면 위에 붙는다. 있는 섹션만. 오른쪽은 총액 + 예약하기 (계산되면 스크립트가 내 일정 총액으로 바꾼다) */
+function tabsHtml({ hasPricing, hasFaq, reviewCount, fromText, bookHref }) {
   const tabs = [
     hasPricing ? ['#pricing', '요금'] : null,
     ['#verified', '보험·확인'],
+    ['#reviews', reviewCount > 0 ? `후기 ${reviewCount}` : '후기'],
     ['#cancel', '취소'],
     hasFaq ? ['#faq', 'FAQ'] : null,
-    ['#reviews', '후기'],
   ].filter(Boolean);
   return `<nav class="p-tabs" aria-label="이 페이지 안 바로가기">
-        ${tabs.map(([href, label]) => `<a href="${href}">${esc(label)}</a>`).join('')}
-        <a class="p-tabs-book" href="#book">내 일정 요금</a>
+        <div class="p-tabs-links">
+          ${tabs.map(([href, label]) => `<a href="${href}">${esc(label)}</a>`).join('')}
+        </div>
+        <div class="p-tabs-cta">
+          <span class="p-tabs-total">${fromText ? esc(fromText) : ''}</span>
+          <a class="p-tabs-book" href="${esc(bookHref)}">예약하기</a>
+        </div>
       </nav>`;
+}
+
+/** 업체 페이지 머리줄 — 홈과 같은 남색. 뒤로 버튼은 폰·앱에서만 보인다 (seo.css) */
+function partnerTopHtml() {
+  return `<header class="p-top">
+        <a class="p-top-back" href="/" data-seo-back aria-label="뒤로">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </a>
+        <a class="p-top-brand" href="/">AIRPICK 공항주차</a>
+        <nav class="p-top-nav" aria-label="사이트 메뉴">
+          <a href="/">주차대행 비교</a>
+          <a href="/partners/">입점 업체</a>
+          <a href="/guides/">가이드</a>
+          <a href="/faq/">FAQ</a>
+        </nav>
+      </header>`;
 }
 
 function selectOption(value, label, selected) {
@@ -281,10 +335,10 @@ function selectOption(value, label, selected) {
 }
 
 /**
- * 예약 상자 — PC 오른쪽에 따라오고, 폰에서는 사진 아래.
+ * 일정 줄 — 머리줄 바로 아래. 터미널·맡기는 시각·찾는 시각·보관을 고치면 예약 카드 총액이 바뀐다.
  * 스크립트(public/partner-book.js)가 없으면 보통 양식으로 예약 화면(/)에 같은 칸을 넘긴다.
  */
-function bookBoxHtml(p, { id, name, fromText, cancelHours, verified, reviewBundle }) {
+function datesStripHtml(p, { id }) {
   const indoor = p.supportsIndoor !== false;
   const outdoor = p.supportsOutdoor !== false;
   const parkingOptions =
@@ -293,44 +347,68 @@ function bookBoxHtml(p, { id, name, fromText, cancelHours, verified, reviewBundl
       : indoor
         ? selectOption('indoor', '실내', true)
         : selectOption('outdoor', '야외', true);
+  return `<div class="p-dates" id="dates">
+        <button type="button" class="p-dates-sum" aria-expanded="false" aria-controls="dates-form" hidden>
+          <span class="p-dates-sum-text"><small>내 일정</small><b></b></span>
+          <span class="p-dates-sum-edit">바꾸기</span>
+        </button>
+        <form class="p-dates-form" id="dates-form" action="/" method="get" data-partner-book novalidate>
+          <input type="hidden" name="partner" value="${esc(id)}" />
+          <input type="hidden" name="src" value="partner_page" />
+          <label>터미널
+            <select name="terminal">${selectOption('T1', '제1터미널', true)}${selectOption('T2', '제2터미널', false)}</select>
+          </label>
+          <label>맡기는 시각
+            <input type="datetime-local" name="in" step="600" required />
+          </label>
+          <label>찾는 시각
+            <input type="datetime-local" name="out" step="600" required />
+          </label>
+          <label>보관
+            <select name="parking">${parkingOptions}</select>
+          </label>
+          <button type="submit" class="quote-submit">요금 계산</button>
+          <span class="p-dates-note">일정을 넣으면 내 총액이 바로 나와요</span>
+          <p class="quote-error" role="alert" hidden></p>
+        </form>
+      </div>`;
+}
+
+/**
+ * 예약 카드 — PC 오른쪽에 따라오고, 폰에서는 일정 줄 아래.
+ * 처음엔 「1박 2일 ○원부터」, 일정이 계산되면 스크립트가 내 총액·무료 취소 마감으로 바꾼다.
+ */
+function bookBoxHtml(p, { id, name, firstExample, minStayLabel, cancelHours, bookHref, reviewBundle }) {
   const trust = [];
-  if (verified) trust.push(verified);
+  if (!p.insuranceExpired && p.insurance?.coverageLimitText) trust.push(`보험 ${p.insurance.coverageLimitText}`);
   if (reviewBundle && Number(reviewBundle.reviewCount) > 0) {
-    trust.push(`후기 ${Number(reviewBundle.averageRating).toFixed(1)}점 · ${Number(reviewBundle.reviewCount)}건`);
+    trust.push(`후기 ★ ${Number(reviewBundle.averageRating).toFixed(1)} · ${Number(reviewBundle.reviewCount)}건`);
   }
-  return `<aside class="p-book" id="book" aria-labelledby="book-title" data-partner="${esc(id)}" data-free-hours="${Number(cancelHours)}">
+  const v = p.verification || {};
+  const checked = !p.insuranceExpired && (v.insurance || v.business || v.cctv || v.parking);
+  return `<aside class="p-book" id="book" aria-label="${esc(name)} 예약" data-partner="${esc(id)}" data-free-hours="${Number(cancelHours)}">
           <div class="p-book-card">
-            <p class="p-book-title" id="book-title">내 일정으로 요금 보기</p>
-            ${fromText ? `<p class="p-book-from">${esc(fromText)}</p>` : ''}
-            <form class="p-book-form" action="/" method="get" data-partner-book novalidate>
-              <input type="hidden" name="partner" value="${esc(id)}" />
-              <input type="hidden" name="src" value="partner_page" />
-              <div class="quote-grid">
-                <label>터미널
-                  <select name="terminal">${selectOption('T1', '1터미널', true)}${selectOption('T2', '2터미널', false)}</select>
-                </label>
-                <label>주차장
-                  <select name="parking">${parkingOptions}</select>
-                </label>
-                <label class="wide">맡기는 때
-                  <input type="datetime-local" name="in" step="600" required />
-                </label>
-                <label class="wide">찾는 때
-                  <input type="datetime-local" name="out" step="600" required />
-                </label>
-              </div>
-              <button type="submit" class="cta quote-submit">요금 보기</button>
-              <p class="quote-error" role="alert" hidden></p>
-            </form>
-            <div class="p-book-result" aria-live="polite"></div>
-            <p class="p-book-note">맡기기 ${Number(cancelHours)}시간 전까지 무료 취소 · 요금은 현장 결제</p>
+            <div class="p-book-result" aria-live="polite">
+              ${
+                firstExample
+                  ? `<p class="p-book-cond">${esc(minStayLabel)} 요금</p>
+              <p class="p-book-total">${won(firstExample)}<span>부터</span></p>
+              <p class="p-book-sub">일정을 넣으면 내 총액이 나와요</p>`
+                  : `<p class="p-book-cond">내 일정 요금</p>
+              <p class="p-book-sub">일정을 넣으면 내 총액이 나와요</p>`
+              }
+              <p class="p-book-cancel">맡기기 ${Number(cancelHours)}시간 전까지 무료 취소</p>
+            </div>
+            <p class="p-book-pay">결제는 현장에서 해요</p>
+            <a class="p-book-go" href="${esc(bookHref)}">예약하기</a>
+            <a class="p-book-change" href="#dates">일정 바꾸기</a>
           </div>
           ${
             trust.length
               ? `<div class="p-book-trust">
-            <p><strong>${esc(name)}</strong></p>
+            <p class="p-book-trust-title">${checked ? '에어픽이 확인했어요' : esc(name)}</p>
             ${trust.map((t) => `<p>${esc(t)}</p>`).join('')}
-            <a href="/partners/#compare">다른 업체와 비교</a>
+            <a href="/partners/#compare">다른 업체와 비교하기</a>
           </div>`
               : ''
           }
@@ -673,21 +751,15 @@ function renderPartner(p, reviewsByCompany, meta = {}) {
   const galleryBlock = galleryHtml(p, name);
   const cancelHours = Number((p.cancel || {}).freeHours ?? 24);
   const minDays = Array.isArray(p.examples) && p.examples.length ? Math.min(...p.examples.map((x) => x.days)) : null;
-  const fromText = firstExample ? `${STAY_LABEL[minDays] || `${minDays}일`} ${won(firstExample)}부터` : '';
-  const v = p.verification || {};
-  const verifiedText = p.insuranceExpired
-    ? ''
-    : v.insurance
-      ? `에어픽 보험 확인 · ${dotDate(v.insurance)}`
-      : p.insurance
-        ? '입점 보험 서류 확인'
-        : '';
+  const minStayLabel = minDays ? STAY_LABEL[minDays] || `${minDays}일` : '';
+  const fromText = firstExample ? `${minStayLabel} ${won(firstExample)}부터` : '';
   const bookBox = bookBoxHtml(p, {
     id,
     name,
-    fromText,
+    firstExample,
+    minStayLabel,
     cancelHours,
-    verified: verifiedText,
+    bookHref,
     reviewBundle,
   });
 
@@ -839,37 +911,51 @@ function renderPartner(p, reviewsByCompany, meta = {}) {
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" />
-    <link rel="stylesheet" href="/seo.css?v=20261219a" />
+    <link rel="stylesheet" href="/seo.css?v=20261220a" />
     <script type="application/ld+json">
 ${JSON.stringify(graph, null, 2)}
     </script>
   </head>
   <body class="partner-page">
     <div class="wrap wrap-wide">
-      ${pageChrome(h1)}
+      ${partnerTopHtml()}
 
-      <header class="hero">
-        <p class="eyebrow">에어픽 입점</p>
-        <h1>${esc(h1)}</h1>
-        <p class="answer"><strong>${esc(directAnswer)}</strong></p>
-        <p>
-          요금은 출국·귀국 일정·터미널·실내/야외에 따라 달라져요.
-          아래 요금 예시를 보고, <strong>일정을 넣어</strong> 정확한 금액으로 예약해 주세요.
-        </p>
-        ${heroFactChips(p, reviewBundle)}
+      <div class="p-page">
+      ${datesStripHtml(p, { id })}
+
+      <header class="hero p-head">
+        <p class="p-crumb"><a href="/">에어픽</a> › <a href="/partners/">입점 업체</a> › ${esc(name)}</p>
+        <div class="p-head-row">
+          <div class="p-head-title">
+            <h1>${esc(h1)}</h1>
+            ${headSubHtml(p, reviewBundle)}
+          </div>
+          ${headBadgesHtml(p)}
+        </div>
         ${prototypeNote}
         <a class="cta" href="${esc(bookHref)}" data-dock-label="${esc(name)} 예약하기">${esc(name)} 예약하기</a>
-        <a class="cta secondary" href="/partners/#compare">다른 업체와 비교</a>
       </header>
 
       ${galleryBlock}
-      ${tabsHtml({ hasPricing: Array.isArray(p.examples) && p.examples.length > 0, hasFaq: faqs.length > 0 })}
+      ${tabsHtml({
+        hasPricing: Array.isArray(p.examples) && p.examples.length > 0,
+        hasFaq: faqs.length > 0,
+        reviewCount: reviewBundle ? Number(reviewBundle.reviewCount) || 0 : 0,
+        fromText,
+        bookHref,
+      })}
 
       <div class="p-layout">
         ${bookBox}
         <div class="p-main">
-      <section class="section">
+      <section class="section" id="summary">
         <h2>한눈에 보기</h2>
+        <p class="p-answer"><strong>${esc(directAnswer)}</strong></p>
+        <p>
+          요금은 출국·귀국 일정·터미널·실내/야외에 따라 달라져요.
+          아래 요금 예시를 보고, <strong>일정을 넣어</strong> 정확한 금액으로 예약해 주세요.
+        </p>
+        ${summaryTilesHtml(p)}
         <table>
           <tbody>
             <tr>
@@ -919,9 +1005,9 @@ ${partnerFactRows(p)
       </section>
 ${pricingSectionHtml(p, meta)}
 ${verificationSectionHtml(p)}
+${reviewsSectionHtml(reviewBundle)}
 ${cancelSectionHtml(p)}
 ${faqSectionHtml(faqs)}
-${reviewsSectionHtml(reviewBundle)}
       <section class="section">
         <h2>에어픽에서 예약하면</h2>
         <ul>
@@ -947,12 +1033,13 @@ ${aiLinkNote}
       </section>
         </div>
       </div>
+      </div>
 
       <p class="footer-note">현장 입고·출고·차량 문의는 예약하신 업체로, 앱·예약 조회는 에어픽 고객센터로 문의해 주세요.</p>
 ${LEGAL_SITE_FOOTER_HTML}
     </div>
     ${seoBackScript()}
-    <script src="/partner-book.js?v=20261219a" defer></script>
+    <script src="/partner-book.js?v=20261220a" defer></script>
   </body>
 </html>
 `;
