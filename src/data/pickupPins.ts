@@ -43,10 +43,10 @@ export const PICKUP_PINS: PickupPin[] = [
   {
     id: 'depart',
     terminal: 'T1',
-    name: '출국장',
+    name: '터미널 3층',
     action: '대면',
-    detail: '출국장에서 기사에게 직접 넘김',
-    hint: '출국장에서 기사에게 직접 넘김',
+    detail: '기사에게 직접 넘김',
+    hint: '기사에게 직접 넘김',
     address: '인천 영종구 운서동 2840',
     // OSM «인천공항3층출국장(T1)»
     lat: 37.44916,
@@ -69,10 +69,10 @@ export const PICKUP_PINS: PickupPin[] = [
   {
     id: 'depart',
     terminal: 'T2',
-    name: '출국장',
+    name: '터미널 3층',
     action: '대면',
-    detail: '출국장에서 기사에게 직접 넘김',
-    hint: '출국장에서 기사에게 직접 넘김',
+    detail: '기사에게 직접 넘김',
+    hint: '기사에게 직접 넘김',
     // 공항로 272는 제1여객터미널 공식 주소라 T2에는 쓰지 않음
     address: '인천 영종구 제2터미널대로 446',
     // 제2여객터미널 건물 일대 (3층 출국 정차)
@@ -113,7 +113,7 @@ export function handoffPlaceLine(
 ): string {
   const specific = place?.trim();
   const method = faceToFace
-    ? 'Curbside · 출국장에서 인계'
-    : 'Drop-off · 단기주차장 입고';
+    ? '터미널에서 인계'
+    : '단기주차장 입고';
   return specific ? `${method} · ${specific}` : method;
 }

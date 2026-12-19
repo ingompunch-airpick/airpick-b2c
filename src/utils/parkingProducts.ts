@@ -113,13 +113,9 @@ export function handoffSearchForCompany(
   return { faceToFace: face, pickupPointId: face ? 'depart' : 'short' };
 }
 
-/** 손님 화면 한국어. 영어는 뱃지(`valetHandoffBadge`)만 */
+/** 손님 화면 한국어 — 영어 뱃지(Curbside·Drop-off)는 12-19 뺌 */
 export function valetHandoffTitle(meet: boolean): string {
-  return meet ? '출국장에서 인계' : '단기주차장 입고';
-}
-
-export function valetHandoffBadge(meet: boolean): 'Curbside' | 'Drop-off' {
-  return meet ? 'Curbside' : 'Drop-off';
+  return meet ? '터미널에서 인계' : '단기주차장 입고';
 }
 
 /**

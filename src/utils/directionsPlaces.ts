@@ -28,8 +28,8 @@ export const HANDOFF_PAGE: Record<
   curb: {
     path: '/directions/curb',
     headline: '기사님을 어디서 만나나요?',
-    lead: '출국장에서 기사를 만나 차를 맡기시면 됩니다. 예약하신 터미널을 고르고 지도로 길을 찾으세요.',
-    choiceLabel: '출국장에서 기사에게 맡기기',
+    lead: '터미널 3층에서 기사를 만나 차를 맡기시면 됩니다. 정확한 위치는 기사님이 연락드립니다. 예약하신 터미널을 고르고 지도로 길을 찾으세요.',
+    choiceLabel: '터미널에서 기사에게 맡기기',
   },
 };
 
@@ -61,20 +61,20 @@ export const DIRECTIONS_PLACES: DirectionsPlace[] = [
   {
     handoff: 'curb',
     terminal: 'T1',
-    title: '1터미널 · 출국장',
-    name: '인천공항 1터미널 3층 출국장',
-    address: '인천광역시 영종구 공항로 272 제1여객터미널 3층 출국장',
-    howTo: '3층 출국장에서 업체 기사님을 만나 차를 맡기세요.',
+    title: '1터미널 · 3층',
+    name: '인천공항 1터미널 3층',
+    address: '인천광역시 영종구 공항로 272 제1여객터미널 3층',
+    howTo: '터미널 3층에서 업체 기사님을 만나 차를 맡기세요. 정확한 위치는 기사님이 연락드려요.',
     lat: 37.4485,
     lng: 126.4512,
   },
   {
     handoff: 'curb',
     terminal: 'T2',
-    title: '2터미널 · 출국장',
-    name: '인천공항 2터미널 3층 출국장',
-    address: '인천광역시 영종구 제2터미널대로 446 제2여객터미널 3층 출국장',
-    howTo: '3층 출국장에서 업체 기사님을 만나 차를 맡기세요.',
+    title: '2터미널 · 3층',
+    name: '인천공항 2터미널 3층',
+    address: '인천광역시 영종구 제2터미널대로 446 제2여객터미널 3층',
+    howTo: '터미널 3층에서 업체 기사님을 만나 차를 맡기세요. 정확한 위치는 기사님이 연락드려요.',
     // 2터미널 출국장 (예전 값 37.4504,126.4572 는 1터미널 쪽이었음)
     lat: 37.46874,
     lng: 126.4334,
@@ -220,5 +220,5 @@ export function readDirectionsSelection(pathname: string, search: string): {
 export function handoffPlainLabel(handoff: DirectionsHandoff): string {
   return handoff === 'drop'
     ? '단기주차장에 세우고 내리기'
-    : '출국장에서 기사에게 맡기기';
+    : '터미널에서 기사에게 맡기기';
 }
