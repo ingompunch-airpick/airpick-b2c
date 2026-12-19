@@ -1,11 +1,10 @@
-import { Car, ChevronRight, Clock, KeyRound, MapPin, Phone, Receipt, Shield, Star, X } from 'lucide-react';
+import { Car, Clock, KeyRound, MapPin, Phone, Receipt, Shield, Star, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import AffiliatePrice from './AffiliatePrice';
 import AirportSavingsLine from './AirportSavingsLine';
 import CompanyServiceStandard from './CompanyServiceStandard';
 import CompanyVerificationDocuments from './CompanyVerificationDocuments';
 import ParkingMapPinPreview from './ParkingMapPinPreview';
-import { goToPartnerPageSameTab, isDesktopViewport, partnerPageHref } from '../data/partnerPages';
 import { pickupPin } from '../data/pickupPins';
 import { trackOutboundClick } from '../lib/analytics';
 import {
@@ -429,8 +428,6 @@ export default function CompanyDetailSheet({
   const pin = pickupPin(search.terminal, pickupId);
   const meetHandoff = pin.meetHandoff;
   const transferTitle = valetHandoffTitle(meetHandoff);
-  // 업체 페이지(요금표·자주 묻는 질문·후기 전체) — 지금 고른 날짜를 가지고 간다
-  const pageHref = partnerPageHref(company.id, search);
   // 키 보관은 업체가 상품에 적은 방식대로 (홈 카드와 같은 문구)
   const product = findParkingProduct(company, search, meetHandoff);
   const keyTitle = keyHandoverLine(product, meetHandoff);
@@ -663,29 +660,6 @@ export default function CompanyDetailSheet({
               )}
             </div>
           </section>
-
-          {pageHref ? (
-            // PC: 새 탭. 폰: 같은 탭으로 가고, 뒤로 오면 고른 날짜가 남아 있다
-            <a
-              href={pageHref}
-              target="_blank"
-              rel="noopener"
-              onClick={(e) => {
-                if (isDesktopViewport()) return;
-                e.preventDefault();
-                goToPartnerPageSameTab(pageHref, search);
-              }}
-              className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3.5 ring-1 ring-sky-border/60 transition active:scale-[0.99]"
-            >
-              <span className="min-w-0">
-                <span className="block text-[14px] font-bold text-ink">업체 페이지 전체 보기</span>
-                <span className="mt-0.5 block text-[13px] font-medium text-muted">
-                  요금표 · 자주 묻는 질문 · 후기
-                </span>
-              </span>
-              <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden />
-            </a>
-          ) : null}
         </div>
 
         <div className="shrink-0 border-t border-sky-border/50 bg-white px-5 py-3 pb-[max(1rem,env(safe-area-inset-bottom))] lg:flex lg:w-80 lg:flex-col lg:justify-start lg:border-l lg:border-t-0 lg:px-6 lg:py-6 lg:rounded-br-3xl">
