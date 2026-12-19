@@ -236,7 +236,7 @@ function priceBoxHtml(page, priceData, { withCta = true } = {}) {
   const href = priceBoxHref(spec, page.slug);
   return `      <section class="section price-box" aria-label="오늘 요금">
         <h2>오늘 요금 · ${stay}</h2>
-        <p class="muted">${start ? `${esc(start)} 오전 10시에 맡기고 ${stay} 뒤 같은 시각에 찾는 경우,` : `${stay} 기준,`} 입점 업체 요금 중 가장 낮은 금액이에요. 날짜·시간·인계 방식에 따라 달라져요.</p>
+        <p class="muted">${start ? `${esc(start)} 오전 10시에 맡기고 ${stay} 뒤 같은 시각에 찾는 경우,` : `${stay} 기준,`} 입점 업체 요금 중 가장 낮은 금액입니다. 날짜·시간·인계 방식에 따라 달라집니다.</p>
         <table>
           <thead><tr><th scope="col">터미널</th>${parkings.map((pk) => `<th scope="col">${pk}</th>`).join('')}</tr></thead>
           <tbody>
@@ -311,34 +311,34 @@ function buildTokens(priceData) {
   if (asOf) t.asOf = asOf;
   t.partnerCount = `${ps.length}곳`;
   const ev = ps.filter((p) => (p.products || []).some((x) => x.ev));
-  t.evClause = ev.length ? `${joinNames(ev)} ${ev.length}곳이에요` : '아직 없어요';
+  t.evClause = ev.length ? `${joinNames(ev)} ${ev.length}곳입니다` : '아직 없습니다';
   const nights = ps.map((p) => p.night?.price).filter((n) => Number(n) > 0);
   if (nights.length) {
     const lo = Math.min(...nights);
     const hi = Math.max(...nights);
-    t.nightClause = lo === hi ? `회당 ${manWon(lo)}이에요` : `회당 ${manWon(lo, false)}~${manWon(hi)}이에요`;
+    t.nightClause = lo === hi ? `회당 ${manWon(lo)}입니다` : `회당 ${manWon(lo, false)}~${manWon(hi)}입니다`;
     const starts = new Set(ps.map((p) => p.night && `${p.night.start}~${p.night.end}`).filter(Boolean));
     if (starts.size === 1 && ps.every((p) => p.night)) {
       t.nightHours = [...starts][0];
-      t.nightHoursClause = `지금 입점 업체는 모두 ${[...starts][0]}예요`;
+      t.nightHoursClause = `지금 입점 업체는 모두 ${[...starts][0]}입니다`;
     }
   }
   const sameDay = ps.filter((p) => !p.sameDayBlocked);
   t.sameDayClause =
     sameDay.length === ps.length
-      ? `입점 업체 ${ps.length}곳 모두 당일 예약을 받아요`
-      : `입점 업체 ${ps.length}곳 중 ${sameDay.length}곳이 당일 예약을 받아요`;
+      ? `입점 업체 ${ps.length}곳 모두 당일 예약을 받습니다`
+      : `입점 업체 ${ps.length}곳 중 ${sameDay.length}곳이 당일 예약을 받습니다`;
   const curb = ps.filter((p) => handoffKinds(p).curb);
   const drop = ps.filter((p) => handoffKinds(p).drop);
   if (curb.length) {
     const fees = curb.flatMap((p) => [p.handoff?.curbT1, p.handoff?.curbT2]).filter((n) => typeof n === 'number');
-    t.curbFeeClause = fees.length && Math.max(...fees) === 0 ? '없어요' : '있는 곳이 있어요. 업체별 금액은 표를 보세요';
+    t.curbFeeClause = fees.length && Math.max(...fees) === 0 ? '없습니다' : '있는 곳이 있습니다. 업체별 금액은 표를 보세요';
   }
   if (curb.length || drop.length) {
     const parts = [];
     if (curb.length) parts.push(`출국장에서 기사에게 넘기는 곳은 ${joinNames(curb)} ${curb.length}곳`);
     if (drop.length) parts.push(`단기주차장에 직접 세우는 곳은 ${joinNames(drop)} ${drop.length}곳`);
-    t.handoffClause = `${parts.join(', ')}이에요`;
+    t.handoffClause = `${parts.join(', ')}입니다`;
   }
   const byIns = new Map();
   for (const p of ps) {
@@ -346,11 +346,11 @@ function buildTokens(priceData) {
     if (!n) continue;
     byIns.set(n, (byIns.get(n) || 0) + 1);
   }
-  if (byIns.size) t.insuranceClause = `${[...byIns].map(([n, c]) => `${n} ${c}곳`).join(', ')}이에요`;
+  if (byIns.size) t.insuranceClause = `${[...byIns].map(([n, c]) => `${n} ${c}곳`).join(', ')}입니다`;
   const indoor = ps.filter((p) => lotsOfProducts(p).has('indoor'));
   t.indoorClause = indoor.length
-    ? `${joinNames(indoor)} ${indoor.length}곳이에요`
-    : '지금은 없어요';
+    ? `${joinNames(indoor)} ${indoor.length}곳입니다`
+    : '지금은 없습니다';
   // 입점 업체 최저 요금 (1터미널, 맡긴 시각에 찾는 기준) — {{minOutdoor5|…}} 처럼 쓴다
   for (const days of [2, 3, 5, 7]) {
     for (const [lot, key] of [['야외', 'Outdoor'], ['실내', 'Indoor']]) {
@@ -362,7 +362,7 @@ function buildTokens(priceData) {
     }
   }
   const t2 = ps.map((p) => Number(p.t2Surcharge) || 0);
-  t.t2SurchargeClause = Math.max(...t2) > 0 ? `같거나 최대 ${manWon(Math.max(...t2))} 비싸요` : '1터미널과 같아요';
+  t.t2SurchargeClause = Math.max(...t2) > 0 ? `같거나 최대 ${manWon(Math.max(...t2))} 비쌉니다` : '1터미널과 같습니다';
   return t;
 }
 
@@ -437,7 +437,7 @@ function dataBlockHtml(page, priceData) {
   if (!priceData?.partners?.length) {
     return `      <section class="section">
         <h2>${title}</h2>
-        <p>업체별 최신 내용은 <a href="/partners/">업체 비교표</a>와 각 업체 페이지에서 볼 수 있어요.</p>
+        <p>업체별 최신 내용은 <a href="/partners/">업체 비교표</a>와 각 업체 페이지에서 볼 수 있습니다.</p>
       </section>`;
   }
   const ps = priceData.partners;
@@ -455,7 +455,7 @@ function dataBlockHtml(page, priceData) {
         p.night ? `+${won(p.night.price)}` : '없음',
         Number(p.t2Surcharge) > 0 ? `+${won(p.t2Surcharge)}` : '없음',
       ]);
-    note = '할증 시간에 맡기거나 찾으면 각각 한 번씩 붙어요. 에어픽 비교 화면의 금액에는 이미 들어가 있어요.';
+    note = '할증 시간에 맡기거나 찾으면 각각 한 번씩 붙습니다. 에어픽 비교 화면의 금액에는 이미 들어가 있습니다.';
   } else if (kind === 'ev') {
     headers = ['업체', '보관', '전기차 충전'];
     rows = [...ps]
@@ -464,7 +464,7 @@ function dataBlockHtml(page, priceData) {
         const evLots = new Set((p.products || []).filter((x) => x.ev).map((x) => x.lot));
         return [partnerLink(p), lotText(lotsOfProducts(p)), evLots.size ? `<strong>가능</strong> (${lotText(evLots)})` : '안 됨'];
       });
-    note = '업체가 「충전 가능」으로 등록한 상품만 가능으로 표시해요. 충전 요금·충전량은 업체에 확인하세요.';
+    note = '업체가 「충전 가능」으로 등록한 상품만 가능으로 표시합니다. 충전 요금·충전량은 업체에 확인하세요.';
   } else if (kind === 'sameday') {
     headers = ['업체', '보관', '당일 예약', '운영'];
     rows = ps.map((p) => {
@@ -473,7 +473,7 @@ function dataBlockHtml(page, priceData) {
       const same = p.sameDayBlocked ? '안 됨' : lead > 0 ? `가능 (입고 ${lead}시간 전 마감)` : '가능';
       return [partnerLink(p), lotText(lotsOfProducts(p)), same, esc(op || '업체 문의')];
     });
-    note = '당일 예약이 가능해도 그 시간대 자리가 차면 비교 화면에 안 나와요. 지난 시간은 고를 수 없어요.';
+    note = '당일 예약이 가능해도 그 시간대 자리가 차면 비교 화면에 안 나옵니다. 지난 시간은 고를 수 없습니다.';
   } else if (kind === 'handoff') {
     headers = ['업체', '보관', '맡기는 방식', '출국장 인계 추가요금'];
     rows = ps.map((p) => {
@@ -483,7 +483,7 @@ function dataBlockHtml(page, priceData) {
       const curbFee = !k.curb ? '—' : fees.length && Math.max(...fees) > 0 ? `+${won(Math.max(...fees))}까지` : '없음';
       return [partnerLink(p), lotText(lotsOfProducts(p)), esc(way || '업체 문의'), curbFee];
     });
-    note = '정확한 만나는 곳(층·출입문)은 예약 뒤 내 예약과 접수증에 나와요.';
+    note = '정확한 만나는 곳(층·출입문)은 예약 뒤 내 예약과 접수증에 나옵니다.';
   } else if (kind === 'insurance') {
     headers = ['업체', '보험 종류 · 보험사', '보상 한도 (등록 내용)', '보험 기간 끝'];
     rows = ps.map((p) => {
@@ -497,7 +497,7 @@ function dataBlockHtml(page, priceData) {
         esc(i.periodEnd ? dotDateLabel(i.periodEnd) : '—'),
       ];
     });
-    note = '보험 종류마다 보상하는 사고와 범위가 달라요. 증권은 업체 페이지에서 볼 수 있고, 보상 여부는 업체·보험사에 확인하세요.';
+    note = '보험 종류마다 보상하는 사고와 범위가 다릅니다. 증권은 업체 페이지에서 볼 수 있고, 보상 여부는 업체·보험사에 확인하세요.';
   }
   else if (kind === 'indoor') {
     headers = ['업체', '실내 주차장 위치', '1터미널 실내 3일', '1터미널 실내 5일', '2터미널 추가'];
@@ -514,7 +514,7 @@ function dataBlockHtml(page, priceData) {
           Number(p.t2Surcharge) > 0 ? `+${won(p.t2Surcharge)}` : '없음',
         ];
       });
-    note = '야간·새벽 할증은 따로 붙어요. 주차장 사진과 정확한 주소는 업체 페이지에 있어요.';
+    note = '야간·새벽 할증은 따로 붙습니다. 주차장 사진과 정확한 주소는 업체 페이지에 있습니다.';
   } else if (kind === 'compare') {
     headers = ['업체', '보관', '1터미널 3일부터', '야간 할증', '보험'];
     rows = ps.map((p) => {
@@ -529,7 +529,7 @@ function dataBlockHtml(page, priceData) {
         p.insuranceExpired ? '갱신 확인 중' : i?.productName ? esc(i.productName) : '서류 확인 중',
       ];
     });
-    note = '순위가 아니라 업체가 등록한 내용을 나란히 놓은 표예요. 내 날짜·터미널 금액은 비교 화면에서 보세요.';
+    note = '순위가 아니라 업체가 등록한 내용을 나란히 놓은 표입니다. 내 날짜·터미널 금액은 비교 화면에서 보세요.';
   }
   else if (kind === 'official') {
     headers = ['일정', '공식 · 실외', '입점 업체 · 야외', '공식 · 실내(프리미엄)', '입점 업체 · 실내'];
@@ -551,15 +551,15 @@ function dataBlockHtml(page, priceData) {
       ];
     });
     note =
-      `공식은 주차대행 서비스요금 ${won(AIRPORT_OFFICIAL.valetFee)}(일반차량)에 실외는 장기주차장, 실내(공식 업체의 프리미엄 — 공항 단기주차장 보관)는 단기주차장 하루 최대 요금(${won(AIRPORT_OFFICIAL.longDaily)} · ${won(AIRPORT_OFFICIAL.shortDaily)})을 날짜 수만큼 더했어요(3일이면 3일치). ` +
-      `입점 업체 금액은 1터미널에서 가장 낮은 곳 기준이고, 야간 할증은 빠져 있어요. 공항 요금은 ${dotDateLabel(AIRPORT_OFFICIAL.asOf)} 확인.`;
+      `공식은 주차대행 서비스요금 ${won(AIRPORT_OFFICIAL.valetFee)}(일반차량)에 실외는 장기주차장, 실내(공식 업체의 프리미엄 — 공항 단기주차장 보관)는 단기주차장 하루 최대 요금(${won(AIRPORT_OFFICIAL.longDaily)} · ${won(AIRPORT_OFFICIAL.shortDaily)})을 날짜 수만큼 더했습니다(3일이면 3일치). ` +
+      `입점 업체 금액은 1터미널에서 가장 낮은 곳 기준이고, 야간 할증은 빠져 있습니다. 공항 요금은 ${dotDateLabel(AIRPORT_OFFICIAL.asOf)} 확인.`;
   }
   else if (kind === 'terminal') {
     headers = ['업체', '보관', '2터미널 추가요금'];
     rows = [...ps]
       .sort((a, b) => (Number(a.t2Surcharge) || 0) - (Number(b.t2Surcharge) || 0) || a.name.localeCompare(b.name, 'ko'))
       .map((p) => [partnerLink(p), lotText(lotsOfProducts(p)), Number(p.t2Surcharge) > 0 ? `+${won(p.t2Surcharge)}` : '없음']);
-    note = '에어픽 비교 화면의 금액에는 업체 기준에 맞춰 2터미널 추가요금이 이미 들어가 있어요. 출국과 귀국 중 한쪽만 2터미널일 때 추가요금을 받는지는 업체마다 달라서, 예약 화면 금액과 업체 안내를 함께 확인하세요.';
+    note = '에어픽 비교 화면의 금액에는 업체 기준에 맞춰 2터미널 추가요금이 이미 들어가 있습니다. 출국과 귀국 중 한쪽만 2터미널일 때 추가요금을 받는지는 업체마다 달라서, 예약 화면 금액과 업체 안내를 함께 확인하세요.';
   }
   const asOf = formatUpdated(priceData.asOf);
   return `      <section class="section data-block" aria-label="${esc(title)}">
@@ -780,7 +780,7 @@ ${aiLinkNote}
         </p>
       </section>
 
-      <p class="footer-note">가이드는 참고용이에요. 최종 요금·규정은 비교·예약 화면과 업체·제휴사 안내를 확인해 주세요.</p>
+      <p class="footer-note">가이드는 참고용입니다. 최종 요금·규정은 비교·예약 화면과 업체·제휴사 안내를 확인해 주세요.</p>
 ${LEGAL_SITE_FOOTER_HTML}
     </div>
     ${seoBackScript()}
@@ -867,7 +867,7 @@ ${items}
     <title>출국 전에 궁금한 것부터 · 에어픽</title>
     <meta
       name="description"
-      content="공항주차 방식(주차대행·사설주차장·셔틀), 주차대행 비교, 터미널, 보험, 이심 준비까지 — 출국 전 자주 묻는 가이드를 모았어요."
+      content="공항주차 방식(주차대행·사설주차장·셔틀), 주차대행 비교, 터미널, 보험, 이심 준비까지 — 출국 전 자주 묻는 가이드를 모았습니다."
     />
     <link rel="canonical" href="${esc(url)}" />
     <link rel="alternate" type="application/rss+xml" title="에어픽 가이드" href="/guides/feed.xml" />
@@ -895,7 +895,7 @@ ${JSON.stringify(graph, null, 2)}
         <p class="eyebrow">에어픽 가이드</p>
         <h1>출국 전에 궁금한 것부터</h1>
         <p>
-          공항주차 방식 고르기, 주차대행 비교, 터미널, 보험, 이심 준비까지 — 자주 물어보시는 내용을 짧게 모았어요.
+          공항주차 방식 고르기, 주차대행 비교, 터미널, 보험, 이심 준비까지 — 자주 물어보시는 내용을 짧게 모았습니다.
           읽은 뒤 <a href="/">비교·예약</a>이나 <a href="/esim">이심 할인</a>으로 이어 가시면 됩니다.
         </p>
         <a class="cta" href="/">주차대행 비교·예약</a>
