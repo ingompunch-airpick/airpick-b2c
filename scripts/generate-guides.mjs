@@ -133,7 +133,7 @@ function dateMetaLine(updatedLabel, verifiedLabel) {
   return `<p class="muted" style="font-size:0.8125rem;color:var(--muted)">${parts.join(' / ')}</p>`;
 }
 
-function sourcesHtml(page) {
+function sourcesHtml(page, verifiedLabel = '') {
   const sources = Array.isArray(page.sources) ? page.sources.filter((s) => s?.name) : [];
   if (sources.length === 0) return '';
   const items = sources
@@ -151,7 +151,23 @@ function sourcesHtml(page) {
         <ul>
 ${items}
         </ul>
+        ${verifiedLabel ? `<p class="muted" style="font-size:0.8125rem">정보 확인일: ${verifiedLabel} · 공식 안내와 업체가 에어픽에 등록한 내용 기준</p>` : ''}
       </section>`;
+}
+
+/** 문단 아래 작은 제목 묶음 (12-19, 「이럴 땐 이렇게」 같은 문제 해결 칸) — subs: [{ h3, paragraphs?, list? }] */
+function subsHtml(subs) {
+  if (!Array.isArray(subs) || subs.length === 0) return '';
+  return subs
+    .filter((sub) => sub && sub.h3)
+    .map((sub) => {
+      const paras = (sub.paragraphs || []).map((p) => `<p>${p}</p>`).join('\n        ');
+      const list = Array.isArray(sub.list) && sub.list.length
+        ? `<ul>\n${sub.list.map((li) => `          <li>${li}</li>`).join('\n')}\n        </ul>`
+        : '';
+      return `<h3>${sub.h3}</h3>\n        ${paras}${list ? `\n        ${list}` : ''}`;
+    })
+    .join('\n        ');
 }
 
 /* ── 오늘 요금 상자 ──────────────────────────────────────────
@@ -603,6 +619,7 @@ ${sec.table.rows
         ${body}
         ${list}
         ${table}
+        ${subsHtml(sec.subs)}
         ${bodyAfter}
       </section>`;
     })
@@ -743,7 +760,7 @@ ${quoteBoxTop ? '' : quoteBox}
 ${faqHtml}
       </section>
 
-${sourcesHtml(page)}
+${sourcesHtml(page, verifiedLabel)}
 
 ${aiLinkNote}
 
